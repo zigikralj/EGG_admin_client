@@ -67,9 +67,8 @@ export function useNotificationsQuery(enabled = true) {
         pendingUsersCount: typeof data?.pendingUsersCount === 'number' ? data.pendingUsersCount : undefined,
       };
     },
-    refetchInterval: () => (typeof document !== 'undefined' && document.hidden ? false : TIME_MS.ONE_MINUTE),
-    refetchOnWindowFocus: true,
-    staleTime: TIME_MS.FIFTEEN_SECONDS,
+    refetchOnWindowFocus: false,
+    staleTime: TIME_MS.FIVE_MINUTES,
   });
 }
 

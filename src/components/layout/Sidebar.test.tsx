@@ -100,4 +100,16 @@ describe('Sidebar', () => {
     expect(screen.queryAllByText('tabInvoices').length).toBe(0);
     expect(screen.queryAllByText('subTabUpdates').length).toBe(0);
   });
+
+  it('renders Zigi Code as an external link in the footer', () => {
+    renderComponent([]);
+
+    const links = screen.getAllByRole('link', { name: 'Zigi Code' });
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) {
+      expect(link).toHaveAttribute('href', 'https://zigicode.dev');
+      expect(link).toHaveAttribute('target', '_blank');
+      expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    }
+  });
 });

@@ -402,7 +402,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 letterSpacing: '0.2px',
               }}
             >
-              Made by Zigi Code.
+              Made by{' '}
+              <Link
+                href="https://zigicode.dev"
+                target="_blank"
+                rel="noopener noreferrer"
+                underline="hover"
+                color="inherit"
+              >
+                Zigi Code
+              </Link>
+              .
             </Typography>
             {typeof __APP_VERSION__ !== 'undefined' && (
               <Tooltip
