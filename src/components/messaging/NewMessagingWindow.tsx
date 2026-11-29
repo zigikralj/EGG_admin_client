@@ -14,6 +14,7 @@ import {
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import MinimizeIcon from '@mui/icons-material/Minimize';
+import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import GroupAddIcon from '@mui/icons-material/GroupAdd';
 import ChatBubbleOutlinedIcon from '@mui/icons-material/ChatBubbleOutlined';
 import DriveFileRenameOutlineIcon from '@mui/icons-material/DriveFileRenameOutline';
@@ -27,12 +28,16 @@ interface NewMessagingWindowProps {
   minimized: boolean;
   onClose: () => void;
   onToggleMinimize: () => void;
+  fullScreenMobile?: boolean;
+  onMobileBack?: () => void;
 }
 
 export const NewMessagingWindow: React.FC<NewMessagingWindowProps> = ({
   minimized,
   onClose,
   onToggleMinimize,
+  fullScreenMobile = false,
+  onMobileBack,
 }) => {
   const { openDirectMessagingWithUser, openMessaging, onlineUserIds } = useMessaging();
   const { t } = useLanguage();
@@ -83,40 +88,45 @@ export const NewMessagingWindow: React.FC<NewMessagingWindowProps> = ({
 
   return (
     <Paper
-      elevation={8}
+      elevation={fullScreenMobile ? 0 : 8}
       sx={{
-        width: minimized ? 210 : 320,
-        height: minimized ? 44 : 420,
+        width: fullScreenMobile ? '100%' : minimized ? 210 : 320,
+        height: fullScreenMobile ? '100%' : minimized ? 44 : 420,
         display: 'flex',
         flexDirection: 'column',
-        borderRadius: '12px 12px 0 0',
+        borderRadius: fullScreenMobile ? 0 : '12px 12px 0 0',
         overflow: 'hidden',
-        transition: 'width 0.28s cubic-bezier(0.4, 0, 0.2, 1), height 0.28s cubic-bezier(0.4, 0, 0.2, 1)',
-        border: 2,
+        transition: fullScreenMobile
+          ? 'none'
+          : 'width 0.28s cubic-bezier(0.4, 0, 0.2, 1), height 0.28s cubic-bezier(0.4, 0, 0.2, 1)',
+        border: fullScreenMobile ? 0 : 2,
         borderBottom: 0,
         borderColor: 'primary.main',
-        boxShadow: (theme) =>
-          theme.palette.mode === 'dark'
-            ? '0 -4px 20px rgba(76, 175, 80, 0.25), 0 -2px 12px rgba(0,0,0,0.5)'
-            : '0 -4px 18px rgba(46, 125, 50, 0.2), 0 -2px 10px rgba(0,0,0,0.15)',
+        boxShadow: fullScreenMobile
+          ? 'none'
+          : (theme) =>
+              theme.palette.mode === 'dark'
+                ? '0 -4px 20px rgba(76, 175, 80, 0.25), 0 -2px 12px rgba(0,0,0,0.5)'
+                : '0 -4px 18px rgba(46, 125, 50, 0.2), 0 -2px 10px rgba(0,0,0,0.15)',
         bgcolor: 'background.paper',
       }}
     >
       {/* Header */}
       <Box
         sx={{
-          height: 44,
+          height: fullScreenMobile ? 54 : 44,
+          minHeight: fullScreenMobile ? 54 : 44,
           px: 1.5,
           bgcolor: 'primary.main',
           color: 'primary.contrastText',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          cursor: 'pointer',
+          cursor: fullScreenMobile ? 'default' : 'pointer',
           userSelect: 'none',
           gap: 1,
         }}
-        onClick={onToggleMinimize}
+        onClick={fullScreenMobile ? undefined : onToggleMinimize}
       >
         {/* Left: Avatar(s) + Title */}
         <Box
@@ -130,6 +140,18 @@ export const NewMessagingWindow: React.FC<NewMessagingWindowProps> = ({
             overflow: 'hidden',
           }}
         >
+          {fullScreenMobile && onMobileBack && (
+            <IconButton
+              size="small"
+              sx={{ color: 'inherit', p: 0.5, ml: -0.5 }}
+              onClick={(e) => {
+                e.stopPropagation();
+                onMobileBack();
+              }}
+            >
+              <ArrowBackIcon fontSize="small" />
+            </IconButton>
+          )}
           {selectedUsers.length >= 2 ? (
             <AvatarGroup
               max={3}
@@ -266,7 +288,7 @@ export const NewMessagingWindow: React.FC<NewMessagingWindowProps> = ({
         </Box>
 
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.25 }} onClick={(e) => e.stopPropagation()}>
-          {!minimized && (
+          {!minimized && !fullScreenMobile && (
             <IconButton size="small" onClick={onToggleMinimize} sx={{ color: 'inherit', p: 0.5 }}>
               <MinimizeIcon fontSize="small" />
             </IconButton>
@@ -284,6 +306,7 @@ export const NewMessagingWindow: React.FC<NewMessagingWindowProps> = ({
             flex: 1,
             minHeight: 0,
             p: 1.25,
+            pb: fullScreenMobile ? 'calc(12px + env(safe-area-inset-bottom, 0px))' : 1.25,
             display: 'flex',
             flexDirection: 'column',
             gap: 1,

@@ -1,8 +1,21 @@
 import { render, screen, fireEvent } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { TableQuickFilters, type QuickFilterItem } from './TableQuickFilters';
+import { useIsMobile } from '../../hooks/useIsMobile';
+
+vi.mock('../../hooks/useIsMobile', () => ({
+  useIsMobile: vi.fn(),
+}));
 
 describe('TableQuickFilters', () => {
+  beforeEach(() => {
+    vi.mocked(useIsMobile).mockReturnValue({
+      isMobile: false,
+      isTabletOrMobile: false,
+      isTouchDevice: false,
+    });
+  });
+
   const options: QuickFilterItem[] = [
     { key: 'opt1', label: 'Option 1' },
     { key: 'opt2', label: 'Option 2', color: 'secondary' },
@@ -62,5 +75,31 @@ describe('TableQuickFilters', () => {
       <TableQuickFilters options={hiddenOptions} selectedKeys={[]} onChange={vi.fn()} />
     );
     expect(container.firstChild).toBeNull();
+  });
+
+  it('renders horizontal filter chips on mobile and toggles selection on click', () => {
+    vi.mocked(useIsMobile).mockReturnValue({
+      isMobile: true,
+      isTabletOrMobile: true,
+      isTouchDevice: true,
+    });
+    const mockOnChange = vi.fn();
+
+    render(
+      <TableQuickFilters options={options} selectedKeys={['opt1']} onChange={mockOnChange} />
+    );
+
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    const chip1 = screen.getByRole('button', { name: 'Option 1' });
+    const chip2 = screen.getByRole('button', { name: 'Option 2' });
+    expect(chip1).toBeInTheDocument();
+    expect(chip2).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Option 3' })).not.toBeInTheDocument();
+
+    fireEvent.click(chip2);
+    expect(mockOnChange).toHaveBeenCalledWith(['opt1', 'opt2']);
+
+    fireEvent.click(chip1);
+    expect(mockOnChange).toHaveBeenCalledWith([]);
   });
 });

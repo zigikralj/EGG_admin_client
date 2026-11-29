@@ -12,6 +12,7 @@ import {
   Box,
   Typography,
   Tooltip,
+  Paper,
 } from '@mui/material';
 import type { Permit, Client, Reminder } from '../../types';
 import { useLanguage } from '../../context/LanguageContext';
@@ -24,6 +25,7 @@ import {
   HistoryIcon,
 } from '../icons';
 import { ExpandableChipList } from '../common/ExpandableChipList';
+import { ResponsiveDataView } from '../common/ResponsiveDataView';
 import { PermitStatusBadge } from './PermitStatusBadge';
 
 export interface PermitsTableProps {
@@ -89,7 +91,142 @@ export const PermitsTable: React.FC<PermitsTableProps> = ({
   const { t } = useLanguage();
 
   return (
-    <TableContainer sx={{ flex: 1, overflowY: 'auto', overflowX: 'auto' }}>
+    <ResponsiveDataView
+      items={permits}
+      keyExtractor={(permit) => permit.id}
+      isEmpty={permits.length === 0}
+      emptyMessage={t('emptyPermits')}
+      renderMobileCard={(permit) => {
+        const linkedClient = getLinkedClient(permit);
+        const clientDisplay =
+          linkedClient?.name ||
+          (permit.clients?.length ? permit.clients.map((c) => c.name).join(', ') : null) ||
+          permit.clientName ||
+          '—';
+        const linkedRems = permitRemindersMap.get(permit.id) || [];
+        const wcs = permit.wasteCatalogs?.length
+          ? permit.wasteCatalogs
+          : (permit.wasteCatalog ? [permit.wasteCatalog] : []);
+
+        return (
+          <Paper
+            variant="outlined"
+            onClick={() => onRowClick(permit)}
+            sx={{
+              p: 1.5,
+              borderRadius: 2,
+              cursor: 'pointer',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 1,
+            }}
+          >
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
+              <Box sx={{ minWidth: 0, flex: 1 }}>
+                <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'primary.main', wordBreak: 'break-word' }}>
+                  {permit.permitNumber}
+                </Typography>
+                <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                  {clientDisplay}
+                </Typography>
+              </Box>
+              <PermitStatusBadge endDate={permit.endDate} />
+            </Box>
+
+            {permit.permitTypes && permit.permitTypes.length > 0 && (
+              <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }} onClick={(e) => e.stopPropagation()}>
+                {permit.permitTypes.map((pt) => {
+                  const isSelected = filterPermitType === pt;
+                  return (
+                    <Chip
+                      key={pt}
+                      label={getPermitTypeLabel(pt)}
+                      size="small"
+                      variant={isSelected ? 'filled' : 'outlined'}
+                      color={isSelected ? 'primary' : 'default'}
+                      onClick={() => onFilterPermitTypeChange(isSelected ? 'all' : pt)}
+                      sx={{ fontSize: '0.725rem', height: 22 }}
+                    />
+                  );
+                })}
+              </Box>
+            )}
+
+            {(wcs.length > 0 || permit.indexNumber) && (
+              <Box onClick={(e) => e.stopPropagation()}>
+                {wcs.length > 0 ? (
+                  <ExpandableChipList wcs={wcs} max={2} />
+                ) : (
+                  <Typography variant="caption" sx={{ fontWeight: 700 }}>
+                    {t('colIndexNumber')}: {permit.indexNumber}
+                  </Typography>
+                )}
+              </Box>
+            )}
+
+            <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'text.secondary' }}>
+              <span>{t('colStartDate')}: {formatDate(permit.startDate)}</span>
+              <span>{t('colEndDate')}: <strong>{formatDate(permit.endDate)}</strong></span>
+            </Box>
+
+            {permit.notes && (
+              <Typography variant="caption" color="text.secondary" noWrap>
+                {permit.notes}
+              </Typography>
+            )}
+
+            <Box
+              onClick={(e) => e.stopPropagation()}
+              sx={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                pt: 0.75,
+                borderTop: '1px solid',
+                borderColor: 'divider',
+              }}
+            >
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                {linkedRems.length > 0 && (
+                  <Chip
+                    icon={<NotificationsActiveIcon fontSize="small" />}
+                    label={`${linkedRems.length}`}
+                    size="small"
+                    color="info"
+                    variant="outlined"
+                  />
+                )}
+                {canCreateReminder && (
+                  <IconButton size="small" color="primary" onClick={() => onAddReminderForPermit(permit)}>
+                    <AddIcon fontSize="small" />
+                  </IconButton>
+                )}
+              </Box>
+              {hasAnyRowAction && (
+                <Box sx={{ display: 'flex', gap: 0.5 }}>
+                  {canViewHistory && (
+                    <IconButton size="small" color="secondary" onClick={() => onOpenHistory(permit)}>
+                      <HistoryIcon fontSize="small" />
+                    </IconButton>
+                  )}
+                  {canEdit && (
+                    <IconButton size="small" color="primary" onClick={() => onEditPermit(permit)}>
+                      <EditIcon fontSize="small" />
+                    </IconButton>
+                  )}
+                  {canDelete && (
+                    <IconButton size="small" color="error" onClick={() => onDeletePermit(permit.id)}>
+                      <DeleteIcon fontSize="small" />
+                    </IconButton>
+                  )}
+                </Box>
+              )}
+            </Box>
+          </Paper>
+        );
+      }}
+      desktopTable={
+        <TableContainer sx={{ flex: 1, overflowY: 'auto', overflowX: 'auto' }}>
       <Table stickyHeader sx={{ width: '100%', minWidth: 650 }}>
         <TableHead>
           <TableRow>
@@ -432,5 +569,7 @@ export const PermitsTable: React.FC<PermitsTableProps> = ({
         </TableBody>
       </Table>
     </TableContainer>
+      }
+    />
   );
 };

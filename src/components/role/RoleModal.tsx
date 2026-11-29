@@ -28,6 +28,7 @@ import { useLanguage } from '../../context/LanguageContext';
 import { usePermissionCatalogQuery } from '../../queries';
 import { ViewEditModalBase, type ModalMode } from '../common/modal/ViewEditModalBase';
 import { ViewEditField } from '../common/modal/ViewEditField';
+import { useIsMobile } from '../../hooks/useIsMobile';
 
 const ACTION_ORDER: PermissionAction[] = [
   'view',
@@ -67,6 +68,7 @@ export const RoleModal: React.FC<RoleModalProps> = ({
   canAssignSystemAdmin = true,
 }) => {
   const { t } = useLanguage();
+  const { isMobile } = useIsMobile();
   const { data: catalog, isLoading: isCatalogLoading } = usePermissionCatalogQuery({ enabled: open });
   const catalogApps = useMemo<CatalogApp[]>(() => catalog?.apps ?? [], [catalog]);
 
@@ -534,7 +536,144 @@ export const RoleModal: React.FC<RoleModalProps> = ({
 
                 {/* Right Column: Resources x Per-Resource Actions */}
                 {currentAppDef && (
-                  <TableContainer component={Paper} variant="outlined" sx={{ flex: 1, minWidth: 0 }}>
+                  isMobile ? (
+                    <Box sx={{ width: '100%', display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                      <Paper variant="outlined" sx={{ p: 1.5, borderRadius: 2 }}>
+                        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 1 }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                            {getAppIcon(currentAppDef.id)}
+                            <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                              {t(currentAppDef.id as keyof TranslationKeys)}
+                            </Typography>
+                          </Box>
+                          <Chip
+                            label={isCurrentAppAllowed ? t('badgeAppAccessEnabled') : t('badgeAppAccessDisabled')}
+                            color={isCurrentAppAllowed ? 'success' : 'default'}
+                            size="small"
+                            variant={isCurrentAppAllowed ? 'filled' : 'outlined'}
+                          />
+                        </Box>
+
+                        <Box
+                          sx={{
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            gap: 0.5,
+                            pt: 1,
+                            borderTop: '1px solid',
+                            borderColor: 'divider',
+                            opacity: isCurrentAppAllowed ? 1 : 0.45,
+                            pointerEvents: isView || !isCurrentAppAllowed ? 'none' : 'auto',
+                          }}
+                        >
+                          {visibleActions.map((action) => (
+                            <FormControlLabel
+                              key={action}
+                              control={
+                                <Checkbox
+                                  size="small"
+                                  disabled={isView || !isCurrentAppAllowed}
+                                  checked={isActionAllSelectedForCurrentApp(action)}
+                                  indeterminate={isActionIndeterminateForCurrentApp(action)}
+                                  onChange={(e) => handleSelectAllActionForCurrentApp(action, e.target.checked)}
+                                  sx={{ p: 0.5 }}
+                                />
+                              }
+                              label={
+                                <Typography variant="caption" sx={{ fontWeight: 700 }}>
+                                  {t(action as keyof TranslationKeys)}
+                                </Typography>
+                              }
+                              sx={{ m: 0, mr: 1 }}
+                            />
+                          ))}
+                        </Box>
+                      </Paper>
+
+                      <Box
+                        sx={{
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 1.25,
+                          opacity: isCurrentAppAllowed ? 1 : 0.45,
+                          pointerEvents: isView ? 'none' : isCurrentAppAllowed ? 'auto' : 'none',
+                        }}
+                      >
+                        {currentResources.map((resource) => {
+                          const onlyOwnKey = `${resource.id}_onlyOwn`;
+                          const isOnlyOwnChecked = permissions[onlyOwnKey] === true;
+                          const resourceActions = Array.isArray(permissions[resource.id])
+                            ? permissions[resource.id]
+                            : [];
+                          const hasAnyAction = resourceActions.length > 0;
+
+                          return (
+                            <Paper key={resource.id} variant="outlined" sx={{ p: 1.5, borderRadius: 2 }}>
+                              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, mb: 0.75 }}>
+                                <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                                  {t(resource.id as keyof TranslationKeys)}
+                                </Typography>
+                                {showOnlyOwnColumn && resource.supportsOnlyOwn && (
+                                  <FormControlLabel
+                                    control={
+                                      <Checkbox
+                                        size="small"
+                                        disabled={isView || !isCurrentAppAllowed || !hasAnyAction}
+                                        checked={isOnlyOwnChecked}
+                                        onChange={(e) => handleOnlyOwnChange(resource.id, e.target.checked)}
+                                        color="warning"
+                                        sx={{ p: 0.5 }}
+                                      />
+                                    }
+                                    label={
+                                      <Typography variant="caption" color="warning.main" sx={{ fontWeight: 700 }}>
+                                        {t('permOnlyOwn')}
+                                      </Typography>
+                                    }
+                                    sx={{ m: 0 }}
+                                  />
+                                )}
+                              </Box>
+
+                              <Box
+                                sx={{
+                                  display: 'grid',
+                                  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+                                  gap: 0.5,
+                                }}
+                              >
+                                {visibleActions.map((action) => {
+                                  if (!resource.actions.includes(action)) return null;
+                                  const isChecked = resourceActions.includes(action);
+                                  return (
+                                    <FormControlLabel
+                                      key={action}
+                                      control={
+                                        <Checkbox
+                                          size="small"
+                                          disabled={isView || !isCurrentAppAllowed}
+                                          checked={isChecked}
+                                          onChange={(e) => handlePermissionChange(resource.id, action, e.target.checked)}
+                                          sx={{ p: 0.5 }}
+                                        />
+                                      }
+                                      label={
+                                        <Typography variant="body2" sx={{ fontSize: '0.82rem' }}>
+                                          {t(action as keyof TranslationKeys)}
+                                        </Typography>
+                                      }
+                                      sx={{ m: 0 }}
+                                    />
+                                  );
+                                })}
+                              </Box>
+                            </Paper>
+                          );
+                        })}
+                      </Box>
+                    </Box>
+                  ) : (
+                    <TableContainer component={Paper} variant="outlined" sx={{ flex: 1, minWidth: 0 }}>
                     <Table size="small">
                       <TableHead>
                         <TableRow sx={{ bgcolor: 'action.hover', borderBottom: '2px solid', borderColor: 'divider' }}>
@@ -641,6 +780,7 @@ export const RoleModal: React.FC<RoleModalProps> = ({
                       </TableBody>
                     </Table>
                   </TableContainer>
+                  )
                 )}
               </Box>
             )}

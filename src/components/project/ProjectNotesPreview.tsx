@@ -10,6 +10,7 @@ import {
 } from '@mui/material';
 
 import { useLanguage } from '../../context/LanguageContext';
+import { useIsMobile } from '../../hooks/useIsMobile';
 import { stripHtmlToText } from '../../utils/stripHtmlToText';
 import { sanitizeHtml } from '../../utils/cleanWordHtml';
 import { useProjectNoteQuery } from '../../queries';
@@ -37,6 +38,7 @@ export const ProjectNotesPreview: React.FC<ProjectNotesPreviewProps> = ({
   onExpandedChange,
 }) => {
   const { t } = useLanguage();
+  const { isTouchDevice } = useIsMobile();
   const [isHovered, setIsHovered] = useState(false);
   const [isLocked, setIsLocked] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -110,6 +112,7 @@ export const ProjectNotesPreview: React.FC<ProjectNotesPreviewProps> = ({
   }, [isExpanded, onExpandedChange]);
 
   const handleMouseEnter = () => {
+    if (isTouchDevice) return;
     if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
     hoverTimeoutRef.current = setTimeout(() => {
       setIsHovered(true);
@@ -117,6 +120,7 @@ export const ProjectNotesPreview: React.FC<ProjectNotesPreviewProps> = ({
   };
 
   const handleMouseLeave = () => {
+    if (isTouchDevice) return;
     if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
     hoverTimeoutRef.current = setTimeout(() => {
       setIsHovered(false);
@@ -133,7 +137,7 @@ export const ProjectNotesPreview: React.FC<ProjectNotesPreviewProps> = ({
   useEffect(() => {
     if (!isLocked) return;
 
-    const handleClickOutside = (event: MouseEvent) => {
+    const handleClickOutside = (event: MouseEvent | TouchEvent) => {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setIsLocked(false);
         setIsHovered(false);
@@ -141,8 +145,10 @@ export const ProjectNotesPreview: React.FC<ProjectNotesPreviewProps> = ({
     };
 
     document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('touchstart', handleClickOutside);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('touchstart', handleClickOutside);
     };
   }, [isLocked]);
 

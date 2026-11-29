@@ -7,7 +7,6 @@ import {
   TableRow,
   TableCell,
   TableContainer,
-  TablePagination,
   TableSortLabel,
   TextField,
   Button,
@@ -17,6 +16,7 @@ import {
   Typography,
   Tooltip,
   Autocomplete,
+  Paper,
 } from '@mui/material';
 
 
@@ -34,6 +34,7 @@ import { TableFilterSelector } from '../../components/common/TableFilterSelector
 import { DateRangeFilter } from '../../components/common/DateRangeFilter';
 import { TableSearchInput } from '../../components/common/TableSearchInput';
 import { TableQuickFilters, type QuickFilterItem } from '../../components/common/TableQuickFilters';
+import { ResponsiveDataView, MobileTablePagination } from '../../components/common/ResponsiveDataView';
 import { ErrorDialog } from '../../components/common/dialogs/ErrorDialog';
 import { ReminderModal } from '../../components/reminder';
 import type { ModalMode } from '../../components/common/modal/ViewEditModalBase';
@@ -615,8 +616,99 @@ const RemindersPage: React.FC<Props> = ({
           </Box>
         </Box>
 
-        <TableContainer sx={{ flex: 1, overflowY: 'auto', overflowX: 'auto' }}>
-          <Table stickyHeader sx={{ width: '100%', minWidth: 650 }}>
+        <ResponsiveDataView
+          items={displayedReminders}
+          keyExtractor={(rem) => rem.id}
+          isEmpty={displayedReminders.length === 0}
+          emptyMessage={t('emptyReminders')}
+          renderMobileCard={(rem) => {
+            const { canEdit: itemCanEdit, canDelete: itemCanDelete } = getItemPermissions(rem);
+            return (
+              <Paper
+                variant="outlined"
+                onClick={() => handleOpenView(rem)}
+                sx={{
+                  p: 1.5,
+                  borderRadius: 2,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 1,
+                }}
+              >
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
+                  <Box sx={{ minWidth: 0, flex: 1 }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 700, wordBreak: 'break-word' }}>
+                      {rem.title || rem.projectName || '—'}
+                    </Typography>
+                    {rem.dueDate && (
+                      <Typography variant="caption" color="text.secondary">
+                        {t('lblDueDate')}: <strong>{rem.dueDate}</strong>
+                      </Typography>
+                    )}
+                  </Box>
+                  {getStatusChip(rem.status)}
+                </Box>
+
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, fontSize: '0.75rem', color: 'text.secondary' }}>
+                  {rem.clientName && <span>{t('colClient')}: <strong>{rem.clientName}</strong></span>}
+                  {rem.projectName && <span>• {t('colProject')}: <strong>{rem.projectName}</strong></span>}
+                  {rem.responsible && <span>• {t('colResponsible')}: <strong>{rem.responsible}</strong></span>}
+                </Box>
+
+                {rem.permitNumber && (
+                  <Box>
+                    <Chip label={rem.permitNumber} size="small" variant="outlined" color="primary" />
+                  </Box>
+                )}
+
+                {rem.notes && (
+                  <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.8rem', whiteSpace: 'pre-wrap' }}>
+                    {rem.notes}
+                  </Typography>
+                )}
+
+                {hasAnyRowAction && (itemCanEdit || itemCanDelete) && (
+                  <Box
+                    onClick={(e) => e.stopPropagation()}
+                    sx={{
+                      display: 'flex',
+                      justifyContent: 'flex-end',
+                      gap: 0.5,
+                      pt: 0.75,
+                      borderTop: '1px solid',
+                      borderColor: 'divider',
+                    }}
+                  >
+                    {itemCanEdit && !isReminderCompleted(rem.status) && (
+                      <IconButton
+                        size="small"
+                        color="success"
+                        onClick={async () => {
+                          await handleStatusChange(rem.id, REMINDER_STATUSES.COMPLETED);
+                        }}
+                      >
+                        <CheckIcon fontSize="small" />
+                      </IconButton>
+                    )}
+                    {itemCanEdit && (
+                      <IconButton size="small" color="primary" onClick={() => handleOpenEdit(rem)}>
+                        <EditIcon fontSize="small" />
+                      </IconButton>
+                    )}
+                    {itemCanDelete && (
+                      <IconButton size="small" color="error" onClick={() => onDeleteReminder(rem.id)}>
+                        <DeleteIcon fontSize="small" />
+                      </IconButton>
+                    )}
+                  </Box>
+                )}
+              </Paper>
+            );
+          }}
+          desktopTable={
+            <TableContainer sx={{ flex: 1, overflowY: 'auto', overflowX: 'auto' }}>
+              <Table stickyHeader sx={{ width: '100%', minWidth: 650 }}>
             <TableHead>
               <TableRow>
                 {activeCols.includes('title') && (
@@ -789,8 +881,10 @@ const RemindersPage: React.FC<Props> = ({
             </TableBody>
           </Table>
         </TableContainer>
+          }
+        />
 
-        <TablePagination
+        <MobileTablePagination
           rowsPerPageOptions={activeRowsPerPageOptions}
           component="div"
           count={totalReminders}
@@ -798,7 +892,6 @@ const RemindersPage: React.FC<Props> = ({
           page={page}
           onPageChange={handleChangePage}
           onRowsPerPageChange={handleChangeRowsPerPage}
-          sx={{ borderTop: 1, borderColor: 'divider' }}
         />
       </Card>
 

@@ -155,7 +155,7 @@ export const CustomDataModelModal: React.FC<Props> = ({
       {fields.length === 0 ? (
         <Box
           sx={{
-            p: 4,
+            p: { xs: 2.5, sm: 4 },
             textAlign: 'center',
             bgcolor: 'action.hover',
             borderRadius: 2,
@@ -177,7 +177,7 @@ export const CustomDataModelModal: React.FC<Props> = ({
               key={field.id || idx}
               variant="outlined"
               sx={{
-                p: 2,
+                p: { xs: 1.5, sm: 2 },
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 1.5,

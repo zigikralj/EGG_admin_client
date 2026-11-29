@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   Menu,
+  Drawer,
   Box,
   Typography,
   IconButton,
@@ -21,6 +22,7 @@ import { useNotifications } from '../../context/NotificationContext';
 import { useMessaging } from '../../context/MessagingContext';
 import { useAuth } from '../../context/AuthContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { useIsMobile } from '../../hooks/useIsMobile';
 import { PAGE_ROUTES } from '../../constants';
 import {
   NotificationsIcon,
@@ -30,6 +32,7 @@ import {
   DeleteIcon,
   FolderIcon,
   PersonAddIcon,
+  CloseIcon,
 } from '../icons';
 
 interface NotificationsMenuProps {
@@ -64,6 +67,7 @@ export const NotificationsMenu: React.FC<NotificationsMenuProps> = ({
   onClose,
   onOpenProject,
 }) => {
+  const { isMobile, isTouchDevice } = useIsMobile();
   const navigate = useNavigate();
   const { t } = useLanguage();
   const { pendingUsersCount, hasPermission } = useAuth();
@@ -95,31 +99,13 @@ export const NotificationsMenu: React.FC<NotificationsMenuProps> = ({
     navigate(PAGE_ROUTES.USERS);
   };
 
-  return (
-    <Menu
-      id="notifications-menu"
-      anchorEl={anchorEl}
-      open={isOpen}
-      onClose={onClose}
-      slotProps={{
-        paper: {
-          elevation: 6,
-          sx: {
-            width: { xs: 320, sm: 380 },
-            maxHeight: 480,
-            borderRadius: 3,
-            overflow: 'hidden',
-            display: 'flex',
-            flexDirection: 'column',
-            filter: 'drop-shadow(0px 8px 24px rgba(0,0,0,0.18))',
-            mt: 1.5,
-            p: 0,
-          },
-        },
-      }}
-      transformOrigin={{ horizontal: 'right', vertical: 'top' }}
-      anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
-    >
+  const menuContent = (
+    <>
+      {isMobile && (
+        <Box sx={{ display: 'flex', justifyContent: 'center', pt: 1, pb: 0.5, flexShrink: 0 }}>
+          <Box sx={{ width: 36, height: 4, borderRadius: 2, bgcolor: 'divider' }} />
+        </Box>
+      )}
       {/* HEADER */}
       <Box
         sx={{
@@ -130,6 +116,7 @@ export const NotificationsMenu: React.FC<NotificationsMenuProps> = ({
           justifyContent: 'space-between',
           borderBottom: '1px solid',
           borderColor: 'divider',
+          flexShrink: 0,
           bgcolor: (theme) => (theme.palette.mode === 'dark' ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)'),
         }}
       >
@@ -171,6 +158,11 @@ export const NotificationsMenu: React.FC<NotificationsMenuProps> = ({
               </IconButton>
             </Tooltip>
           )}
+          {isMobile && (
+            <IconButton size="small" onClick={onClose} aria-label={t('btnClose')}>
+              <CloseIcon fontSize="small" />
+            </IconButton>
+          )}
         </Box>
       </Box>
 
@@ -187,6 +179,7 @@ export const NotificationsMenu: React.FC<NotificationsMenuProps> = ({
             justifyContent: 'space-between',
             borderBottom: '1px solid',
             borderColor: 'divider',
+            flexShrink: 0,
           }}
         >
           <Typography variant="caption" sx={{ fontWeight: 600 }}>
@@ -208,7 +201,7 @@ export const NotificationsMenu: React.FC<NotificationsMenuProps> = ({
       )}
 
       {/* NOTIFICATIONS LIST */}
-      <Box sx={{ flex: 1, overflowY: 'auto', maxHeight: 380 }}>
+      <Box sx={{ flex: 1, overflowY: 'auto', maxHeight: isMobile ? 'none' : 380 }}>
         {notifications.length === 0 && !hasPendingUsers ? (
           <Box
             sx={{
@@ -428,7 +421,7 @@ export const NotificationsMenu: React.FC<NotificationsMenuProps> = ({
                         deleteNotification(notif.id);
                       }}
                       sx={{
-                        opacity: 0,
+                        opacity: isMobile || isTouchDevice ? 1 : 0,
                         transition: 'opacity 0.2s ease',
                         p: 0.5,
                         ml: 0.5,
@@ -446,6 +439,59 @@ export const NotificationsMenu: React.FC<NotificationsMenuProps> = ({
           </List>
         )}
       </Box>
+    </>
+  );
+
+  if (isMobile) {
+    return (
+      <Drawer
+        anchor="bottom"
+        open={isOpen}
+        onClose={onClose}
+        slotProps={{
+          paper: {
+            sx: {
+              borderRadius: '16px 16px 0 0',
+              maxHeight: '85dvh',
+              display: 'flex',
+              flexDirection: 'column',
+              overflow: 'hidden',
+              pb: 'env(safe-area-inset-bottom, 0px)',
+            },
+          },
+        }}
+      >
+        {menuContent}
+      </Drawer>
+    );
+  }
+
+  return (
+    <Menu
+      id="notifications-menu"
+      anchorEl={anchorEl}
+      open={isOpen}
+      onClose={onClose}
+      slotProps={{
+        paper: {
+          elevation: 6,
+          sx: {
+            width: { xs: 320, sm: 380 },
+            maxHeight: 480,
+            borderRadius: 3,
+            overflow: 'hidden',
+            display: 'flex',
+            flexDirection: 'column',
+            filter: 'drop-shadow(0px 8px 24px rgba(0,0,0,0.18))',
+            mt: 1.5,
+            p: 0,
+          },
+        },
+      }}
+      transformOrigin={{ horizontal: 'right', vertical: 'top' }}
+      anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
+    >
+      {menuContent}
     </Menu>
   );
 };

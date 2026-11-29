@@ -467,7 +467,7 @@ export const HistoryTimelineModal: React.FC<HistoryTimelineModalProps> = ({
           </ToggleButtonGroup>
         </Box>
 
-        <Box sx={{ p: 2.5 }}>
+        <Box sx={{ p: { xs: 1.5, sm: 2.5 } }}>
           {successMessage && (
             <Alert severity="success" onClose={() => setSuccessMessage(null)} sx={{ mb: 2 }}>
               {successMessage}
@@ -638,6 +638,7 @@ export const HistoryTimelineModal: React.FC<HistoryTimelineModalProps> = ({
         title={t('historyRestoreConfirmTitle')}
         maxWidth="xs"
         fullWidth
+        disableMobileFullScreen
         actions={
           <>
             <Button

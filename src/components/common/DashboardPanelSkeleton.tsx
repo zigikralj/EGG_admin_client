@@ -1,7 +1,8 @@
 import React from 'react';
-import { Card, CardContent, Box, Typography, Paper, TablePagination, IconButton, Tooltip, type TablePaginationProps } from '@mui/material';
+import { Card, CardContent, Box, Typography, Paper, IconButton, Tooltip, type TablePaginationProps } from '@mui/material';
 import { TableSearchInput } from './TableSearchInput';
 import { TableQuickFilters, type QuickFilterItem } from './TableQuickFilters';
+import { MobileTablePagination } from './ResponsiveDataView';
 import { RefreshIcon } from '../icons';
 import { useLanguage } from '../../context/LanguageContext';
 
@@ -156,11 +157,11 @@ export const DashboardPanelSkeleton: React.FC<Props> = ({
         sx={{
           display: 'flex',
           flexDirection: 'column',
-          p: 2,
-          pt: hideNotch ? 2 : 3,
+          p: { xs: 1.25, sm: 2 },
+          pt: hideNotch ? { xs: 1.5, sm: 2 } : { xs: 2.5, sm: 3 },
           flex: 1,
           minHeight: 0,
-          '&:last-child': { pb: 2 },
+          '&:last-child': { pb: { xs: 1.25, sm: 2 } },
           ...cardContentSx,
         }}
       >
@@ -172,7 +173,7 @@ export const DashboardPanelSkeleton: React.FC<Props> = ({
                 flexDirection: { xs: 'column', sm: 'row' },
                 alignItems: { xs: 'stretch', sm: 'center' },
                 justifyContent: 'space-between',
-                gap: 1.5,
+                gap: { xs: 1, sm: 1.5 },
                 mb: 1.5,
                 pb: 1.5,
                 borderBottom: '1px solid',
@@ -180,7 +181,7 @@ export const DashboardPanelSkeleton: React.FC<Props> = ({
               }}
             >
               {/* LEFT CONTROLS: QUICK FILTERS */}
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
                 {quickFiltersProps && (
                   <TableQuickFilters
                     options={quickFiltersProps.options}
@@ -195,8 +196,8 @@ export const DashboardPanelSkeleton: React.FC<Props> = ({
                 sx={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 1.5,
-                  justifyContent: { xs: 'space-between', sm: 'flex-end' },
+                  gap: { xs: 1, sm: 1.5 },
+                  justifyContent: { xs: 'flex-end', sm: 'flex-end' },
                   flexWrap: 'wrap',
                 }}
               >
@@ -240,7 +241,7 @@ export const DashboardPanelSkeleton: React.FC<Props> = ({
         </Box>
 
         {paginationProps && !isEmpty && (
-          <TablePagination
+          <MobileTablePagination
             component="div"
             {...paginationProps}
             sx={{ borderTop: 1, borderColor: 'divider', mt: 0.5, flexShrink: 0, ...paginationProps.sx }}

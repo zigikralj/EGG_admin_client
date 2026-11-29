@@ -21,6 +21,7 @@ import { PieChart } from '@mui/x-charts/PieChart';
 import { LineChart } from '@mui/x-charts/LineChart';
 import { BarChart } from '@mui/x-charts/BarChart';
 import type { Project, User, Category, Service, Client, Invoice, ProjectStatisticsResult } from '../../types';
+import { useIsMobile } from '../../hooks/useIsMobile';
 import { typeGroup } from '../../types';
 import { isInvoicePaid, INTL_LOCALE_MAP } from '../../constants';
 import { useLanguage } from '../../context/LanguageContext';
@@ -82,6 +83,7 @@ const ProjectsStatistics: React.FC<Props> = ({
   services = [],
 }) => {
   const { language, t } = useLanguage();
+  const { isMobile } = useIsMobile();
   const [internalFilterStatus, setInternalFilterStatus] = useState<FilterStatus>('all');
   const [trendMode, setTrendMode] = useState<TrendMode>('cumulative');
 
@@ -888,7 +890,7 @@ const ProjectsStatistics: React.FC<Props> = ({
             <Box
               sx={{
                 width: '100%',
-                height: 350,
+                height: isMobile ? 290 : 350,
                 pt: 1,
                 // Rich solid/dense mountain strata fill styling
                 '& .MuiAreaElement-root': {
@@ -919,8 +921,12 @@ const ProjectsStatistics: React.FC<Props> = ({
                   },
                 ]}
                 series={stackedSeries}
-                height={330}
-                margin={{ top: 25, right: 30, bottom: 40, left: 50 }}
+                height={isMobile ? 270 : 330}
+                margin={
+                  isMobile
+                    ? { top: 20, right: 12, bottom: 56, left: 38 }
+                    : { top: 25, right: 30, bottom: 40, left: 50 }
+                }
                 grid={{ horizontal: true }}
                 slotProps={{
                   legend: {
@@ -986,7 +992,9 @@ const ProjectsStatistics: React.FC<Props> = ({
               <Box
                 sx={{
                   width: '100%',
-                  height: 500,
+                  height: { xs: 420, sm: 500 },
+                  overflowX: 'auto',
+                  overflowY: 'hidden',
                   pt: 1,
                   '& .MuiBarElement-root': {
                     transition: 'opacity 0.2s ease',
@@ -1036,14 +1044,13 @@ const ProjectsStatistics: React.FC<Props> = ({
                           : '0.00 RSD',
                     },
                   ]}
-                  height={600}
-                  width={950}
-                  margin={{
-                    left: 30,
-                    right: 35,
-                    top: 20,
-                    bottom: 105,
-                  }}
+                  height={isMobile ? 420 : 600}
+                  width={isMobile ? 640 : 950}
+                  margin={
+                    isMobile
+                      ? { left: 24, right: 20, top: 16, bottom: 95 }
+                      : { left: 30, right: 35, top: 20, bottom: 105 }
+                  }
                   grid={{ horizontal: true }}
                   borderRadius={6}
                 />

@@ -10,7 +10,6 @@ import {
   TableHead,
   TableRow,
   TableSortLabel,
-  TablePagination,
   Chip,
   alpha,
   useTheme,
@@ -19,6 +18,7 @@ import type { ActivityAnalytics } from '../../types';
 import { INTL_LOCALE_MAP } from '../../constants';
 import { formatDuration, getPathLabelAndIcon } from './utils';
 import { useRoleLabels } from '../../hooks/useRoleLabels';
+import { MobileTablePagination } from '../common/ResponsiveDataView';
 
 export interface UserUsageTableProps {
   users: ActivityAnalytics['users'];
@@ -76,7 +76,7 @@ export const UserUsageTable: React.FC<UserUsageTableProps> = ({
     <Card
       elevation={0}
       sx={{
-        p: 2.5,
+        p: { xs: 1.5, sm: 2.5 },
         borderRadius: 2.5,
         border: '1px solid',
         borderColor: 'divider',
@@ -92,7 +92,7 @@ export const UserUsageTable: React.FC<UserUsageTableProps> = ({
         </Typography>
       </Box>
 
-      <TableContainer>
+      <TableContainer sx={{ overflowX: 'auto' }}>
         <Table size="small">
           <TableHead>
             <TableRow>
@@ -255,7 +255,7 @@ export const UserUsageTable: React.FC<UserUsageTableProps> = ({
       </TableContainer>
 
       {users.length > 10 && (
-        <TablePagination
+        <MobileTablePagination
           component="div"
           count={users.length}
           page={page}

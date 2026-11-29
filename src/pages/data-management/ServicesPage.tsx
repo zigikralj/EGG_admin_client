@@ -7,7 +7,6 @@ import {
   TableRow,
   TableCell,
   TableContainer,
-  TablePagination,
   TableSortLabel,
   TextField,
   Button,
@@ -17,6 +16,7 @@ import {
   Typography,
   Autocomplete,
   Tooltip,
+  Paper,
 } from '@mui/material';
 
 import type { Service, CustomFieldDefinition, TableViewProps } from '../../types';
@@ -25,6 +25,7 @@ import { useAuth } from '../../context/AuthContext';
 import { TableOptionsSelector, type ColumnDef } from '../../components/common/ColumnSelector';
 import { TableFilterSelector } from '../../components/common/TableFilterSelector';
 import { TableSearchInput } from '../../components/common/TableSearchInput';
+import { ResponsiveDataView, MobileTablePagination } from '../../components/common/ResponsiveDataView';
 import { ServiceModal } from '../../components/service';
 import { type ModalMode } from '../../components/common/modal/ViewEditModalBase';
 import { ErrorDialog } from '../../components/common/dialogs/ErrorDialog';
@@ -403,173 +404,276 @@ const ServicesPage: React.FC<Props> = ({
           </Box>
         </Box>
 
-        <TableContainer sx={{ flex: 1, overflowY: 'auto', overflowX: 'auto' }}>
-          <Table stickyHeader sx={{ width: '100%', minWidth: 700 }}>
-            <TableHead>
-              <TableRow>
-                {activeCols.includes('name') && (
-                  <TableCell>
-                    <TableSortLabel
-                      active={sortColumn === 'name'}
-                      direction={sortColumn === 'name' ? sortDirection : 'asc'}
-                      onClick={() => handleSort('name')}
-                    >
-                      {t('colServiceName')}
-                    </TableSortLabel>
-                  </TableCell>
-                )}
-                {activeCols.includes('group') && (
-                  <TableCell>
-                    <TableSortLabel
-                      active={sortColumn === 'group'}
-                      direction={sortColumn === 'group' ? sortDirection : 'asc'}
-                      onClick={() => handleSort('group')}
-                    >
-                      {t('colCategory')}
-                    </TableSortLabel>
-                  </TableCell>
-                )}
-                {activeCols.includes('frequency') && (
-                  <TableCell>
-                    <TableSortLabel
-                      active={sortColumn === 'frequency'}
-                      direction={sortColumn === 'frequency' ? sortDirection : 'asc'}
-                      onClick={() => handleSort('frequency')}
-                    >
-                      {t('colPeriodicSampling')}
-                    </TableSortLabel>
-                  </TableCell>
-                )}
-                {activeCols.includes('description') && (
-                  <TableCell>
-                    <TableSortLabel
-                      active={sortColumn === 'description'}
-                      direction={sortColumn === 'description' ? sortDirection : 'asc'}
-                      onClick={() => handleSort('description')}
-                    >
-                      {t('colDescription')}
-                    </TableSortLabel>
-                  </TableCell>
-                )}
-                {activeCols.includes('customData') && <TableCell>{t('colCustomData')}</TableCell>}
-                {hasAnyRowAction && <TableCell align="right">{t('colActions')}</TableCell>}
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {services.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={activeCols.length + (hasAnyRowAction ? 1 : 0)} align="center" sx={{ py: 3, color: 'text.secondary' }}>
-                    {t('emptyServices')}
-                  </TableCell>
-                </TableRow>
-              ) : (
-                services.map((s) => {
-                  const fields = getCustomModelForService(s.id);
-                  return (
-                    <TableRow key={s.id} hover sx={{ cursor: 'pointer' }} onClick={() => openView(s)}>
-                      {activeCols.includes('name') && (
-                        <TableCell>
-                          <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-                            {s.name || getServiceLabel(s.code)}
-                          </Typography>
-                        </TableCell>
-                      )}
-                      {activeCols.includes('group') && (
-                        <TableCell>
-                          <Chip
-                            label={getCategoryName(s.group)}
-                            size="small"
-                            color="primary"
-                            variant="outlined"
-                          />
-                        </TableCell>
-                      )}
-                      {activeCols.includes('frequency') && (
-                        <TableCell>
-                          {s.frequency === 0
-                            ? t('freqNoReminder')
-                            : s.frequency === 3
-                            ? t('freqQuarterly')
-                            : s.frequency === 6
-                            ? t('freqSemiAnnually')
-                            : t('freqEveryXMonths', { freq: s.frequency })}
-                        </TableCell>
-                      )}
-                      {activeCols.includes('description') && (
-                        <TableCell sx={{ maxWidth: { xs: 180, sm: 260, md: 320 } }}>
-                          <Typography
-                            variant="body2"
-                            sx={{
-                              color: 'text.secondary',
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis',
-                              whiteSpace: 'nowrap',
-                            }}
-                          >
-                            {s.description || '—'}
-                          </Typography>
-                        </TableCell>
-                      )}
-                      {activeCols.includes('customData') && (
-                        <TableCell sx={{ maxWidth: { xs: 180, sm: 240 } }}>
-                          {fields.length === 0 ? (
-                            <Typography variant="body2" color="text.secondary">
-                              —
-                            </Typography>
-                          ) : (
-                            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                              {fields.map((f) => (
-                                <Chip
-                                  key={f.id}
-                                  size="small"
-                                  variant="outlined"
-                                  color="primary"
-                                  label={`${f.name}${f.unit ? ` (${f.unit})` : ''}`}
-                                  sx={{ fontSize: '0.75rem', height: 22 }}
-                                />
-                              ))}
-                            </Box>
-                          )}
-                        </TableCell>
-                      )}
-                      {hasAnyRowAction && (
-                        <TableCell align="right" onClick={(e) => e.stopPropagation()}>
-                          <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5 }}>
-                            {canEdit && (
-                              <>
-                                <IconButton
-                                  size="small"
-                                  color="primary"
-                                  title={t('btnEditCustomDataModel')}
-                                  onClick={() => {
-                                    setActiveModelService(s);
-                                    setIsCustomModelModalOpen(true);
-                                  }}
-                                >
-                                  <SettingsIcon fontSize="small" />
-                                </IconButton>
-                                <IconButton size="small" color="info" onClick={() => openEdit(s)}>
-                                  <EditIcon fontSize="small" />
-                                </IconButton>
-                              </>
-                            )}
-                            {canDelete && (
-                              <IconButton size="small" color="error" onClick={() => onDeleteService(s.id)}>
-                                <DeleteIcon fontSize="small" />
-                              </IconButton>
-                            )}
-                          </Box>
-                        </TableCell>
-                      )}
-                    </TableRow>
-                  );
-                })
-              )}
-            </TableBody>
-          </Table>
-        </TableContainer>
+        <ResponsiveDataView
+          items={services}
+          keyExtractor={(s) => s.id}
+          isEmpty={services.length === 0}
+          emptyMessage={t('emptyServices')}
+          renderMobileCard={(s) => {
+            const fields = getCustomModelForService(s.id);
+            const freqText =
+              s.frequency === 0
+                ? t('freqNoReminder')
+                : s.frequency === 3
+                ? t('freqQuarterly')
+                : s.frequency === 6
+                ? t('freqSemiAnnually')
+                : t('freqEveryXMonths', { freq: s.frequency });
+            return (
+              <Paper
+                variant="outlined"
+                onClick={() => openView(s)}
+                sx={{
+                  p: 1.5,
+                  borderRadius: 2,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 1,
+                }}
+              >
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700, wordBreak: 'break-word' }}>
+                    {s.name || getServiceLabel(s.code)}
+                  </Typography>
+                  <Chip label={getCategoryName(s.group)} size="small" color="primary" variant="outlined" />
+                </Box>
 
-        <TablePagination
+                <Typography variant="caption" color="text.secondary">
+                  {t('colPeriodicSampling')}: <strong>{freqText}</strong>
+                </Typography>
+
+                {s.description && (
+                  <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.8rem' }}>
+                    {s.description}
+                  </Typography>
+                )}
+
+                {fields.length > 0 && (
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                    {fields.map((f) => (
+                      <Chip
+                        key={f.id}
+                        size="small"
+                        variant="outlined"
+                        color="primary"
+                        label={`${f.name}${f.unit ? ` (${f.unit})` : ''}`}
+                        sx={{ fontSize: '0.72rem', height: 22 }}
+                      />
+                    ))}
+                  </Box>
+                )}
+
+                {hasAnyRowAction && (
+                  <Box
+                    onClick={(e) => e.stopPropagation()}
+                    sx={{
+                      display: 'flex',
+                      justifyContent: 'flex-end',
+                      gap: 0.5,
+                      pt: 0.75,
+                      borderTop: '1px solid',
+                      borderColor: 'divider',
+                    }}
+                  >
+                    {canEdit && (
+                      <>
+                        <IconButton
+                          size="small"
+                          color="primary"
+                          title={t('btnEditCustomDataModel')}
+                          onClick={() => {
+                            setActiveModelService(s);
+                            setIsCustomModelModalOpen(true);
+                          }}
+                        >
+                          <SettingsIcon fontSize="small" />
+                        </IconButton>
+                        <IconButton size="small" color="info" onClick={() => openEdit(s)}>
+                          <EditIcon fontSize="small" />
+                        </IconButton>
+                      </>
+                    )}
+                    {canDelete && (
+                      <IconButton size="small" color="error" onClick={() => onDeleteService(s.id)}>
+                        <DeleteIcon fontSize="small" />
+                      </IconButton>
+                    )}
+                  </Box>
+                )}
+              </Paper>
+            );
+          }}
+          desktopTable={
+            <TableContainer sx={{ flex: 1, overflowY: 'auto', overflowX: 'auto' }}>
+              <Table stickyHeader sx={{ width: '100%', minWidth: 700 }}>
+                <TableHead>
+                  <TableRow>
+                    {activeCols.includes('name') && (
+                      <TableCell>
+                        <TableSortLabel
+                          active={sortColumn === 'name'}
+                          direction={sortColumn === 'name' ? sortDirection : 'asc'}
+                          onClick={() => handleSort('name')}
+                        >
+                          {t('colServiceName')}
+                        </TableSortLabel>
+                      </TableCell>
+                    )}
+                    {activeCols.includes('group') && (
+                      <TableCell>
+                        <TableSortLabel
+                          active={sortColumn === 'group'}
+                          direction={sortColumn === 'group' ? sortDirection : 'asc'}
+                          onClick={() => handleSort('group')}
+                        >
+                          {t('colCategory')}
+                        </TableSortLabel>
+                      </TableCell>
+                    )}
+                    {activeCols.includes('frequency') && (
+                      <TableCell>
+                        <TableSortLabel
+                          active={sortColumn === 'frequency'}
+                          direction={sortColumn === 'frequency' ? sortDirection : 'asc'}
+                          onClick={() => handleSort('frequency')}
+                        >
+                          {t('colPeriodicSampling')}
+                        </TableSortLabel>
+                      </TableCell>
+                    )}
+                    {activeCols.includes('description') && (
+                      <TableCell>
+                        <TableSortLabel
+                          active={sortColumn === 'description'}
+                          direction={sortColumn === 'description' ? sortDirection : 'asc'}
+                          onClick={() => handleSort('description')}
+                        >
+                          {t('colDescription')}
+                        </TableSortLabel>
+                      </TableCell>
+                    )}
+                    {activeCols.includes('customData') && <TableCell>{t('colCustomData')}</TableCell>}
+                    {hasAnyRowAction && <TableCell align="right">{t('colActions')}</TableCell>}
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {services.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={activeCols.length + (hasAnyRowAction ? 1 : 0)} align="center" sx={{ py: 3, color: 'text.secondary' }}>
+                        {t('emptyServices')}
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    services.map((s) => {
+                      const fields = getCustomModelForService(s.id);
+                      return (
+                        <TableRow key={s.id} hover sx={{ cursor: 'pointer' }} onClick={() => openView(s)}>
+                          {activeCols.includes('name') && (
+                            <TableCell>
+                              <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                                {s.name || getServiceLabel(s.code)}
+                              </Typography>
+                            </TableCell>
+                          )}
+                          {activeCols.includes('group') && (
+                            <TableCell>
+                              <Chip
+                                label={getCategoryName(s.group)}
+                                size="small"
+                                color="primary"
+                                variant="outlined"
+                              />
+                            </TableCell>
+                          )}
+                          {activeCols.includes('frequency') && (
+                            <TableCell>
+                              {s.frequency === 0
+                                ? t('freqNoReminder')
+                                : s.frequency === 3
+                                ? t('freqQuarterly')
+                                : s.frequency === 6
+                                ? t('freqSemiAnnually')
+                                : t('freqEveryXMonths', { freq: s.frequency })}
+                            </TableCell>
+                          )}
+                          {activeCols.includes('description') && (
+                            <TableCell sx={{ maxWidth: { xs: 180, sm: 260, md: 320 } }}>
+                              <Typography
+                                variant="body2"
+                                sx={{
+                                  color: 'text.secondary',
+                                  overflow: 'hidden',
+                                  textOverflow: 'ellipsis',
+                                  whiteSpace: 'nowrap',
+                                }}
+                              >
+                                {s.description || '—'}
+                              </Typography>
+                            </TableCell>
+                          )}
+                          {activeCols.includes('customData') && (
+                            <TableCell sx={{ maxWidth: { xs: 180, sm: 240 } }}>
+                              {fields.length === 0 ? (
+                                <Typography variant="body2" color="text.secondary">
+                                  —
+                                </Typography>
+                              ) : (
+                                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                                  {fields.map((f) => (
+                                    <Chip
+                                      key={f.id}
+                                      size="small"
+                                      variant="outlined"
+                                      color="primary"
+                                      label={`${f.name}${f.unit ? ` (${f.unit})` : ''}`}
+                                      sx={{ fontSize: '0.75rem', height: 22 }}
+                                    />
+                                  ))}
+                                </Box>
+                              )}
+                            </TableCell>
+                          )}
+                          {hasAnyRowAction && (
+                            <TableCell align="right" onClick={(e) => e.stopPropagation()}>
+                              <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5 }}>
+                                {canEdit && (
+                                  <>
+                                    <IconButton
+                                      size="small"
+                                      color="primary"
+                                      title={t('btnEditCustomDataModel')}
+                                      onClick={() => {
+                                        setActiveModelService(s);
+                                        setIsCustomModelModalOpen(true);
+                                      }}
+                                    >
+                                      <SettingsIcon fontSize="small" />
+                                    </IconButton>
+                                    <IconButton size="small" color="info" onClick={() => openEdit(s)}>
+                                      <EditIcon fontSize="small" />
+                                    </IconButton>
+                                  </>
+                                )}
+                                {canDelete && (
+                                  <IconButton size="small" color="error" onClick={() => onDeleteService(s.id)}>
+                                    <DeleteIcon fontSize="small" />
+                                  </IconButton>
+                                )}
+                              </Box>
+                            </TableCell>
+                          )}
+                        </TableRow>
+                      );
+                    })
+                  )}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          }
+        />
+
+        <MobileTablePagination
           rowsPerPageOptions={activeRowsPerPageOptions}
           component="div"
           count={totalServices}
@@ -577,7 +681,6 @@ const ServicesPage: React.FC<Props> = ({
           page={page}
           onPageChange={handleChangePage}
           onRowsPerPageChange={handleChangeRowsPerPage}
-          sx={{ borderTop: 1, borderColor: 'divider' }}
         />
       </Card>
 

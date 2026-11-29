@@ -77,10 +77,12 @@ export const TableSearchInput: React.FC<TableSearchInputProps> = ({
         height: 36,
         verticalAlign: 'middle',
         overflow: 'hidden',
+        minWidth: 0,
         transition:
           'width 300ms cubic-bezier(0.4, 0, 0.2, 1), max-width 300ms cubic-bezier(0.4, 0, 0.2, 1)',
         width: isExpanded ? expandedWidth : collapsedWidth,
         maxWidth: isExpanded ? expandedWidth : collapsedWidth,
+        ...(isExpanded ? { flex: { xs: '1 1 160px', sm: '0 0 auto' } } : {}),
         ...sx,
       }}
     >

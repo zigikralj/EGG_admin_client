@@ -878,10 +878,12 @@ export const WasteDisposalPanel: React.FC<Props> = ({
               onClick={() => handleOpenView(item)}
               sx={{
                 display: 'flex',
-                alignItems: 'center',
+                flexDirection: { xs: 'column', sm: 'row' },
+                alignItems: { xs: 'stretch', sm: 'center' },
                 justifyContent: 'space-between',
+                gap: { xs: 1, sm: 0 },
                 p: 1.5,
-                px: 2,
+                px: { xs: 1.5, sm: 2 },
                 bgcolor: 'background.paper',
                 borderRadius: 2,
                 border: '1px solid',
@@ -895,7 +897,7 @@ export const WasteDisposalPanel: React.FC<Props> = ({
                 },
               }}
             >
-              <Box sx={{ minWidth: 0, flex: 1, mr: 2 }}>
+              <Box sx={{ minWidth: 0, flex: 1, mr: { xs: 0, sm: 2 } }}>
                 {/* FIRST ROW: Icon, Service Name, Client Name, Status Chip, Location */}
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 0.5, flexWrap: 'wrap' }}>
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
@@ -1026,7 +1028,18 @@ export const WasteDisposalPanel: React.FC<Props> = ({
               </Box>
 
               {/* ACTION BUTTONS */}
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: { xs: 'flex-end', sm: 'flex-start' },
+                  gap: 0.5,
+                  pt: { xs: 0.75, sm: 0 },
+                  borderTop: { xs: '1px solid', sm: 'none' },
+                  borderColor: 'divider',
+                  flexShrink: 0,
+                }}
+              >
                 {!isCompleted && canEdit && (
                   <Tooltip title={t('btnMarkDone')}>
                     <IconButton

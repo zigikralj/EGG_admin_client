@@ -798,27 +798,29 @@ export const ReminderPanel: React.FC<Props> = ({
             }
 
             return (
-              <Box
-                key={item.id}
-                onClick={() => handleOpenDetails(item)}
-                sx={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  p: 1.25,
-                  px: 1.5,
-                  bgcolor: cardBgColor,
-                  borderRadius: 1.5,
-                  border: '1px solid',
-                  borderColor: borderColor,
-                  opacity: isCompleted ? 0.75 : 1,
-                  cursor: 'pointer',
-                  transition: 'all 0.2s ease',
-                  '&:hover': {
-                    bgcolor: isLate && !isCompleted ? 'error.lighter' : isCompleted ? 'action.selected' : 'action.hover',
-                  },
-                }}
-              >
+                <Box
+                  key={item.id}
+                  onClick={() => handleOpenDetails(item)}
+                  sx={{
+                    display: 'flex',
+                    flexDirection: { xs: 'column', sm: 'row' },
+                    alignItems: { xs: 'stretch', sm: 'center' },
+                    justifyContent: 'space-between',
+                    gap: { xs: 1, sm: 0 },
+                    p: 1.25,
+                    px: 1.5,
+                    bgcolor: cardBgColor,
+                    borderRadius: 1.5,
+                    border: '1px solid',
+                    borderColor: borderColor,
+                    opacity: isCompleted ? 0.75 : 1,
+                    cursor: 'pointer',
+                    transition: 'all 0.2s ease',
+                    '&:hover': {
+                      bgcolor: isLate && !isCompleted ? 'error.lighter' : isCompleted ? 'action.selected' : 'action.hover',
+                    },
+                  }}
+                >
                 <Box sx={{ minWidth: 0, flex: 1 }}>
                   <Typography
                     variant="body2"
@@ -872,7 +874,19 @@ export const ReminderPanel: React.FC<Props> = ({
                   </Box>
                 </Box>
 
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, ml: 1, flexShrink: 0 }}>
+                <Box
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: { xs: 'flex-end', sm: 'flex-start' },
+                    gap: 0.5,
+                    ml: { xs: 0, sm: 1 },
+                    pt: { xs: 0.75, sm: 0 },
+                    borderTop: { xs: '1px solid', sm: 'none' },
+                    borderColor: 'divider',
+                    flexShrink: 0,
+                  }}
+                >
                   {itemCanEdit && (
                     <Tooltip title={isCompleted ? t('statusPending') : t('statusCompleted')}>
                       <IconButton

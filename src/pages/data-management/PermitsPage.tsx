@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   Card,
-  TablePagination,
   TextField,
   Button,
   IconButton,
@@ -31,6 +30,7 @@ import { TableFilterSelector } from '../../components/common/TableFilterSelector
 import { TableSearchInput } from '../../components/common/TableSearchInput';
 import { TableQuickFilters, type QuickFilterItem } from '../../components/common/TableQuickFilters';
 import { DateRangeFilter } from '../../components/common/DateRangeFilter';
+import { MobileTablePagination } from '../../components/common/ResponsiveDataView';
 import { PermitModal } from '../../components/permit';
 import { type ModalMode } from '../../components/common/modal/ViewEditModalBase';
 import { ErrorDialog } from '../../components/common/dialogs/ErrorDialog';
@@ -776,7 +776,7 @@ const PermitsPage: React.FC<Props> = ({
           onAddReminderForPermit={openAddReminderForPermit}
         />
 
-        <TablePagination
+        <MobileTablePagination
           component="div"
           count={totalPermits}
           page={page}

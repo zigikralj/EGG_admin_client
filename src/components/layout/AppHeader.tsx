@@ -44,6 +44,7 @@ import {
   StorageIcon,
   DashboardIcon,
 } from '../icons';
+import ChatBubbleOutlinedIcon from '@mui/icons-material/ChatBubbleOutlined';
 
 interface AppHeaderProps {
   mobileOpen: boolean;
@@ -94,8 +95,9 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
 
   const canSeePendingUsers = hasPermission('users', 'edit') && pendingUsersCount > 0;
   const totalNotificationsCount = unreadCount + (canSeePendingUsers ? pendingUsersCount : 0);
-  const { isDndActive } = useMessaging();
+  const { isDndActive, totalUnreadCount, toggleMainMessaging, isMainOpen } = useMessaging();
   const displayNotifCount = isDndActive ? 0 : totalNotificationsCount;
+  const displayMessagingCount = isDndActive ? 0 : totalUnreadCount;
 
   const [appsAnchorEl, setAppsAnchorEl] = React.useState<null | HTMLElement>(null);
   const isAppsMenuOpen = Boolean(appsAnchorEl);
@@ -145,8 +147,10 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
       <Toolbar
         sx={{
           justifyContent: 'space-between',
-          gap: { xs: 1, md: 0 },
-          px: { xs: 1.5, sm: 3 },
+          gap: { xs: 0.75, md: 0 },
+          px: { xs: 1, sm: 3 },
+          minHeight: { xs: 56, sm: 64 },
+          pt: 'env(safe-area-inset-top, 0px)',
         }}
       >
         {/* HAMBURGER MENU BUTTON FOR MOBILE */}
@@ -288,7 +292,43 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
         </Box>
 
         {/* RIGHT SIDE CONTROLS */}
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 2 } }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.75, sm: 2 } }}>
+          {/* MOBILE MESSAGING TRIGGER WHEN OUTSIDE PROJECT TRACKER */}
+          {currentApp !== 'project-tracker' && (
+            <Tooltip title={t('messagingTitle')} arrow>
+              <IconButton
+                onClick={toggleMainMessaging}
+                size="small"
+                sx={{
+                  display: { xs: 'inline-flex', sm: 'none' },
+                  color: isMainOpen ? 'primary.main' : 'rgba(255, 255, 255, 0.9)',
+                  bgcolor: isMainOpen ? 'rgba(25, 118, 210, 0.2)' : 'rgba(255, 255, 255, 0.08)',
+                  border: '1px solid',
+                  borderColor: isMainOpen ? 'primary.main' : 'rgba(255, 255, 255, 0.18)',
+                  p: 0.75,
+                  borderRadius: 2.5,
+                }}
+                aria-label={t('messagingTitle')}
+              >
+                <Badge
+                  badgeContent={displayMessagingCount}
+                  color="error"
+                  max={99}
+                  sx={{
+                    '& .MuiBadge-badge': {
+                      fontWeight: 700,
+                      fontSize: '0.6875rem',
+                      minWidth: 16,
+                      height: 16,
+                      px: 0.4,
+                    },
+                  }}
+                >
+                  <ChatBubbleOutlinedIcon sx={{ fontSize: 20 }} />
+                </Badge>
+              </IconButton>
+            </Tooltip>
+          )}
 
 
 

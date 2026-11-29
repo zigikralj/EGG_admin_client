@@ -7,6 +7,7 @@ import { useLanguage } from '../../context/LanguageContext';
 
 import { Sidebar } from './Sidebar';
 import { AppHeader } from './AppHeader';
+import { MobileBottomNav } from './MobileBottomNav';
 import { UserProfileDialog } from './UserProfileDialog';
 import { SettingsDialog } from './SettingsDialog';
 import { CompanyInfoModal } from '../company/CompanyInfoModal';
@@ -94,6 +95,11 @@ export const AdminLayout: React.FC<Props> = ({
 
   const location = useLocation();
   const navigate = useNavigate();
+
+  const isProjectTrackerRoute =
+    location.pathname === PAGE_ROUTES.PROJECT_TRACKER ||
+    location.pathname.startsWith(`${PAGE_ROUTES.PROJECT_TRACKER}/`) ||
+    location.pathname === '/';
 
   const canAccessNavItem = useCallback(
     (item: AppNavItem): boolean => {
@@ -250,18 +256,29 @@ export const AdminLayout: React.FC<Props> = ({
         ref={mainContentRef}
         sx={{
           flexGrow: 1,
-          p: { xs: 2, sm: 3 },
+          p: { xs: 1.25, sm: 2.5, md: 3 },
           width: '100%',
           overflowX: 'hidden',
           display: 'flex',
           flexDirection: 'column',
           minHeight: '100vh',
-          pb: { xs: 8, md: 4 },
+          pb: isProjectTrackerRoute
+            ? {
+                xs: 'calc(76px + env(safe-area-inset-bottom, 0px))',
+                sm: 'calc(24px + env(safe-area-inset-bottom, 0px))',
+                md: 4,
+              }
+            : {
+                xs: 'calc(24px + env(safe-area-inset-bottom, 0px))',
+                md: 4,
+              },
         }}
       >
-        <Toolbar />
+        <Toolbar sx={{ minHeight: { xs: 56, sm: 64 } }} />
         {children}
       </Box>
+
+      <MobileBottomNav />
 
       {/* MODALS AND DIALOGS */}
       <UserProfileDialog

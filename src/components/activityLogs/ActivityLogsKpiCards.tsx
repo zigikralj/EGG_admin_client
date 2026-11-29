@@ -32,7 +32,7 @@ export const ActivityLogsKpiCards: React.FC<ActivityLogsKpiCardsProps> = ({
   const theme = useTheme();
 
   return (
-    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr', lg: 'repeat(4, 1fr)' }, gap: 2, mb: 3 }}>
+    <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, 1fr)', sm: '1fr 1fr', lg: 'repeat(4, 1fr)' }, gap: { xs: 1.25, sm: 2 }, mb: 3 }}>
       {/* Metric 1: Tracked Users */}
       <Card elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2.5, bgcolor: isDark ? alpha('#2e7d32', 0.08) : '#fbfdfb' }}>
         <CardContent sx={{ p: 2.2, '&:last-child': { pb: 2.2 } }}>

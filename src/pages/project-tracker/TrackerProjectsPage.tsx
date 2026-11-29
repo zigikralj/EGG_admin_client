@@ -341,9 +341,9 @@ export const TrackerProjectsPage: React.FC<TrackerProjectsPageProps> = ({
       </Box>
 
       {/* FILTERS BAR ON TOP */}
-      <Card variant="outlined" sx={{ p: 2 }}>
-        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', lg: 'row' }, gap: 2, alignItems: { xs: 'stretch', lg: 'center' }, justifyContent: 'space-between' }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+      <Card variant="outlined" sx={{ p: { xs: 1.25, sm: 2 } }}>
+        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', lg: 'row' }, gap: { xs: 1.25, sm: 2 }, alignItems: { xs: 'stretch', lg: 'center' }, justifyContent: 'space-between' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, minWidth: 0 }}>
             <TableQuickFilters
               options={projectQuickFilterOptions}
               selectedKeys={quickFilters}
@@ -351,7 +351,7 @@ export const TrackerProjectsPage: React.FC<TrackerProjectsPageProps> = ({
             />
           </Box>
 
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 1, sm: 1.5 }, flexWrap: 'wrap', justifyContent: { xs: 'flex-end', sm: 'flex-start' } }}>
             <TableSearchInput
               value={searchQuery}
               onChange={setSearchQuery}

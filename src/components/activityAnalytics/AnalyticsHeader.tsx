@@ -183,7 +183,7 @@ export const AnalyticsHeader: React.FC<AnalyticsHeaderProps> = ({
 
         {/* Custom Date Pickers (if preset === 'custom') */}
         {preset === 'custom' && (
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap', width: { xs: '100%', sm: 'auto' } }}>
             <TextField
               type="date"
               size="small"
@@ -191,7 +191,7 @@ export const AnalyticsHeader: React.FC<AnalyticsHeaderProps> = ({
               value={customStartDate}
               onChange={(e) => onCustomDateChange(e.target.value, customEndDate)}
               slotProps={{ inputLabel: { shrink: true } }}
-              sx={{ width: 145, '& .MuiInputBase-input': { py: 0.8, fontSize: '0.8rem' } }}
+              sx={{ width: { xs: 'calc(50% - 14px)', sm: 145 }, minWidth: 120, '& .MuiInputBase-input': { py: 0.8, fontSize: '0.8rem' } }}
             />
             <Typography variant="body2" color="text.secondary">-</Typography>
             <TextField
@@ -201,13 +201,13 @@ export const AnalyticsHeader: React.FC<AnalyticsHeaderProps> = ({
               value={customEndDate}
               onChange={(e) => onCustomDateChange(customStartDate, e.target.value)}
               slotProps={{ inputLabel: { shrink: true } }}
-              sx={{ width: 145, '& .MuiInputBase-input': { py: 0.8, fontSize: '0.8rem' } }}
+              sx={{ width: { xs: 'calc(50% - 14px)', sm: 145 }, minWidth: 120, '& .MuiInputBase-input': { py: 0.8, fontSize: '0.8rem' } }}
             />
           </Box>
         )}
 
         {/* Roles Filter Multi-Select */}
-        <FormControl size="small" sx={{ minWidth: 140, maxWidth: 200 }}>
+        <FormControl size="small" sx={{ minWidth: { xs: 130, sm: 140 }, maxWidth: { xs: '100%', sm: 200 }, flex: { xs: '1 1 130px', sm: '0 0 auto' } }}>
           <InputLabel sx={{ fontSize: '0.8rem' }}>{t('roles')}</InputLabel>
           <Select
             multiple
@@ -229,7 +229,7 @@ export const AnalyticsHeader: React.FC<AnalyticsHeaderProps> = ({
         </FormControl>
 
         {/* Users Filter Multi-Select */}
-        <FormControl size="small" sx={{ minWidth: 150, maxWidth: 220 }}>
+        <FormControl size="small" sx={{ minWidth: { xs: 140, sm: 150 }, maxWidth: { xs: '100%', sm: 220 }, flex: { xs: '1 1 140px', sm: '0 0 auto' } }}>
           <InputLabel sx={{ fontSize: '0.8rem' }}>{t('tabUsers')}</InputLabel>
           <Select
             multiple
@@ -273,7 +273,8 @@ export const AnalyticsHeader: React.FC<AnalyticsHeaderProps> = ({
             bgcolor: excludeAdminPages
               ? (isDark ? alpha('#16a34a', 0.1) : alpha('#16a34a', 0.05))
               : 'transparent',
-            ml: 'auto',
+            ml: { xs: 0, sm: 'auto' },
+            width: { xs: '100%', sm: 'auto' },
           }}
         >
           <FormControlLabel

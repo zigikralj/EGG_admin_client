@@ -7,7 +7,6 @@ import {
   TableRow,
   TableCell,
   TableContainer,
-  TablePagination,
   TableSortLabel,
   TextField,
   Button,
@@ -17,6 +16,7 @@ import {
   Typography,
   Autocomplete,
   Tooltip,
+  Paper,
 } from '@mui/material';
 
 import type {
@@ -34,6 +34,7 @@ import { TableFilterSelector } from '../../components/common/TableFilterSelector
 import { DateRangeFilter } from '../../components/common/DateRangeFilter';
 import { TableSearchInput } from '../../components/common/TableSearchInput';
 import { TableQuickFilters } from '../../components/common/TableQuickFilters';
+import { ResponsiveDataView, MobileTablePagination } from '../../components/common/ResponsiveDataView';
 import { ProvidedServiceModal } from '../../components/providedService';
 import type { ModalMode } from '../../components/common/modal/ViewEditModalBase';
 import { ErrorDialog } from '../../components/common/dialogs/ErrorDialog';
@@ -577,8 +578,124 @@ const ProvidedServicesPage: React.FC<Props> = ({
           </Box>
         </Box>
 
-        <TableContainer sx={{ flex: 1, overflowY: 'auto', overflowX: 'auto' }}>
-          <Table stickyHeader sx={{ width: '100%', minWidth: 800 }}>
+        <ResponsiveDataView
+          items={paginatedItems}
+          keyExtractor={(item: any) => item.id}
+          isEmpty={displayedItems.length === 0}
+          emptyMessage={t('emptyProvidedServices')}
+          renderMobileCard={(item: any) => {
+            const srv = item.service;
+            const cli = item.client;
+            const prj = item.project;
+            const inv = item.invoice;
+            const serviceLabel =
+              srv?.name ||
+              item.serviceName ||
+              (srv ? getServiceLabel(srv.code) : item.serviceCode ? getServiceLabel(item.serviceCode) : item.serviceId);
+            const badges =
+              item.customData && Object.keys(item.customData).length > 0
+                ? resolveCustomFieldBadges(item, item.service ? [item.service] : [], item.client ? [item.client] : [])
+                : [];
+            const perms = getItemPermissions(item);
+
+            return (
+              <Paper
+                variant="outlined"
+                onClick={() => openView(item)}
+                sx={{
+                  p: 1.5,
+                  borderRadius: 2,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 1,
+                }}
+              >
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
+                  <Box sx={{ minWidth: 0, flex: 1 }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 700, wordBreak: 'break-word' }}>
+                      {serviceLabel}
+                    </Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                      {cli?.name || item.clientName || item.clientId}
+                    </Typography>
+                  </Box>
+                  <Chip
+                    label={getStatusLabel(item.status)}
+                    size="small"
+                    color={getStatusChipColor(item.status)}
+                    variant="outlined"
+                  />
+                </Box>
+
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, fontSize: '0.75rem', color: 'text.secondary' }}>
+                  {(prj?.name || item.projectName) && (
+                    <Chip size="small" variant="outlined" color="primary" label={prj?.name || item.projectName} sx={{ height: 22 }} />
+                  )}
+                  {inv?.invoiceNumber && (
+                    <Chip size="small" variant="outlined" label={`${t('colInvoiceNumber')}: ${inv.invoiceNumber}`} sx={{ height: 22 }} />
+                  )}
+                  {item.location && (
+                    <Chip size="small" variant="outlined" label={item.location} sx={{ height: 22 }} />
+                  )}
+                </Box>
+
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'text.secondary' }}>
+                  <span>{t('colScheduledDate')}: {item.scheduledDate ? item.scheduledDate.split('T')[0] : '—'}</span>
+                  <span>{t('colCompletionDate')}: {item.completionDate ? item.completionDate.split('T')[0] : '—'}</span>
+                </Box>
+
+                {badges.length > 0 && (
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                    {badges.map((badge) => (
+                      <Chip
+                        key={badge.id}
+                        size="small"
+                        label={formatFieldBadgeLabel(badge)}
+                        variant="outlined"
+                        color="primary"
+                        sx={{ fontSize: '0.72rem', height: 22 }}
+                      />
+                    ))}
+                  </Box>
+                )}
+
+                {item.notes && (
+                  <Typography variant="caption" color="text.secondary" noWrap>
+                    {item.notes}
+                  </Typography>
+                )}
+
+                {hasAnyRowAction && (perms.canEdit || perms.canDelete) && (
+                  <Box
+                    onClick={(e) => e.stopPropagation()}
+                    sx={{
+                      display: 'flex',
+                      justifyContent: 'flex-end',
+                      gap: 0.5,
+                      pt: 0.75,
+                      borderTop: '1px solid',
+                      borderColor: 'divider',
+                    }}
+                  >
+                    {perms.canEdit && (
+                      <IconButton size="small" color="info" onClick={() => openEdit(item)}>
+                        <EditIcon fontSize="small" />
+                      </IconButton>
+                    )}
+                    {perms.canDelete && (
+                      <IconButton size="small" color="error" onClick={() => onDeleteProvidedService(item.id)}>
+                        <DeleteIcon fontSize="small" />
+                      </IconButton>
+                    )}
+                  </Box>
+                )}
+              </Paper>
+            );
+          }}
+          desktopTable={
+            <TableContainer sx={{ flex: 1, overflowY: 'auto', overflowX: 'auto' }}>
+              <Table stickyHeader sx={{ width: '100%', minWidth: 800 }}>
             <TableHead>
               <TableRow>
                 {activeCols.includes('service') && (
@@ -837,8 +954,10 @@ const ProvidedServicesPage: React.FC<Props> = ({
             </TableBody>
           </Table>
         </TableContainer>
+          }
+        />
 
-        <TablePagination
+        <MobileTablePagination
           rowsPerPageOptions={activeRowsPerPageOptions}
           component="div"
           count={totalProvidedServices}
@@ -846,7 +965,6 @@ const ProvidedServicesPage: React.FC<Props> = ({
           page={page}
           onPageChange={handleChangePage}
           onRowsPerPageChange={handleChangeRowsPerPage}
-          sx={{ borderTop: 1, borderColor: 'divider' }}
         />
       </Card>
 

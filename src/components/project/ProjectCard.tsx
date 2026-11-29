@@ -232,8 +232,8 @@ export const ProjectCard: React.FC<Props> = ({
           flexGrow: 1,
           display: 'flex',
           flexDirection: 'column',
-          p: 2,
-          '&:last-child': { pb: 2 },
+          p: { xs: 1.5, sm: 2 },
+          '&:last-child': { pb: { xs: 1.5, sm: 2 } },
         }}
       >
         <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1, minHeight: 28 }}>
@@ -436,7 +436,7 @@ export const ProjectCard: React.FC<Props> = ({
             />
           </Box>
 
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem', color: 'text.secondary' }}>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 0.75, fontSize: '0.75rem', color: 'text.secondary' }}>
             <span>{t('start')}: {fmtDate(p.start)}</span>
             <span style={{ fontSize: late ? '0.875rem' : 'inherit' }}>
               {t('deadline')}:{' '}

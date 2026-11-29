@@ -53,7 +53,7 @@ export const UsageHeatmap: React.FC<UsageHeatmapProps> = ({
     <Card
       elevation={0}
       sx={{
-        p: 2.5,
+        p: { xs: 1.5, sm: 2.5 },
         borderRadius: 2.5,
         border: '1px solid',
         borderColor: 'divider',

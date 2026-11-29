@@ -7,7 +7,6 @@ import {
   TableRow,
   TableCell,
   TableContainer,
-  TablePagination,
   TableSortLabel,
   TextField,
   Button,
@@ -36,6 +35,7 @@ import { TableOptionsSelector, type ColumnDef } from '../../components/common/Co
 import { TableFilterSelector } from '../../components/common/TableFilterSelector';
 import { TableSearchInput } from '../../components/common/TableSearchInput';
 import { TableQuickFilters, type QuickFilterItem } from '../../components/common/TableQuickFilters';
+import { ResponsiveDataView, MobileTablePagination } from '../../components/common/ResponsiveDataView';
 import { UserModal } from '../../components/user';
 import { type ModalMode } from '../../components/common/modal/ViewEditModalBase';
 import { ErrorDialog } from '../../components/common/dialogs/ErrorDialog';
@@ -508,8 +508,119 @@ const UsersPage: React.FC<Props> = ({
           </Box>
         </Box>
 
-        <TableContainer sx={{ flex: 1, overflowY: 'auto', overflowX: 'auto' }}>
-          <Table stickyHeader sx={{ width: '100%', minWidth: 600 }}>
+        <ResponsiveDataView
+          items={paginatedUsers}
+          keyExtractor={(u: any) => u.id}
+          isEmpty={rawUsers.length === 0}
+          emptyMessage={t('emptyUsers')}
+          renderMobileCard={(u: any) => {
+            const editable = canEditUser(u);
+            const deletable = canDeleteUser(u);
+            const isPending = u.status === USER_STATUSES.PENDING;
+            const isBlocked = u.status === USER_STATUSES.BLOCKED;
+
+            return (
+              <Paper
+                variant="outlined"
+                onClick={() => openView(u)}
+                sx={{
+                  p: 1.5,
+                  borderRadius: 2,
+                  cursor: 'pointer',
+                  bgcolor: isPending ? 'action.hover' : 'background.paper',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 1,
+                }}
+              >
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
+                  <Box sx={{ minWidth: 0, flex: 1 }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 700, wordBreak: 'break-word' }}>
+                      {u.name}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary" sx={{ wordBreak: 'break-all' }}>
+                      {u.email || '—'}
+                    </Typography>
+                  </Box>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 0.5 }}>
+                    <Chip label={getRoleLabel(u.role)} size="small" color={getRoleColor(u, rolesList)} />
+                    {isBlocked ? (
+                      <Chip icon={<BlockIcon fontSize="small" />} label={t('statusBlocked')} size="small" color="error" variant="outlined" />
+                    ) : isPending ? (
+                      <Chip icon={<HourglassEmptyIcon fontSize="small" />} label={t('statusPending')} size="small" color="warning" variant="outlined" />
+                    ) : (
+                      <Chip icon={<CheckCircleIcon fontSize="small" />} label={t('statusApproved')} size="small" color="success" variant="outlined" />
+                    )}
+                  </Box>
+                </Box>
+
+                {(u.phone || u.gender) && (
+                  <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', fontSize: '0.75rem', color: 'text.secondary' }}>
+                    {u.phone && <span>{t('colPhone')}: {u.phone}</span>}
+                    {u.gender && <span>• {getGenderLabel(u.gender)}</span>}
+                  </Box>
+                )}
+
+                {hasAnyRowAction && (
+                  <Box
+                    onClick={(e) => e.stopPropagation()}
+                    sx={{
+                      display: 'flex',
+                      justifyContent: 'flex-end',
+                      alignItems: 'center',
+                      gap: 0.5,
+                      pt: 0.75,
+                      borderTop: '1px solid',
+                      borderColor: 'divider',
+                    }}
+                  >
+                    {isPending ? (
+                      editable && (
+                        <>
+                          <IconButton size="small" color="success" onClick={() => openApproveModal(u)}>
+                            <HowToRegIcon fontSize="small" />
+                          </IconButton>
+                          <IconButton size="small" color="error" onClick={() => handleConfirmReject(u)}>
+                            <HighlightOffIcon fontSize="small" />
+                          </IconButton>
+                        </>
+                      )
+                    ) : (editable || deletable) ? (
+                      <>
+                        {editable && u.id !== currentUser?.id && (
+                          <IconButton
+                            size="small"
+                            color="error"
+                            onClick={() => setForceLogoutTarget(u)}
+                            sx={{ border: '1px solid', borderColor: 'error.light', bgcolor: 'rgba(211, 47, 47, 0.04)' }}
+                          >
+                            <ExitToAppIcon fontSize="small" />
+                          </IconButton>
+                        )}
+                        {editable && (
+                          <IconButton size="small" color="info" onClick={() => openEdit(u)}>
+                            <EditIcon fontSize="small" />
+                          </IconButton>
+                        )}
+                        {deletable && (
+                          <IconButton size="small" color="error" onClick={() => onDeleteUser(u.id)}>
+                            <DeleteIcon fontSize="small" />
+                          </IconButton>
+                        )}
+                      </>
+                    ) : (
+                      <Typography variant="caption" color="text.secondary" sx={{ fontStyle: 'italic' }}>
+                        🔒 Read-only
+                      </Typography>
+                    )}
+                  </Box>
+                )}
+              </Paper>
+            );
+          }}
+          desktopTable={
+            <TableContainer sx={{ flex: 1, overflowY: 'auto', overflowX: 'auto' }}>
+              <Table stickyHeader sx={{ width: '100%', minWidth: 600 }}>
             <TableHead>
               <TableRow>
                 {activeCols.includes('name') && (
@@ -708,8 +819,10 @@ const UsersPage: React.FC<Props> = ({
             </TableBody>
           </Table>
         </TableContainer>
+          }
+        />
 
-        <TablePagination
+        <MobileTablePagination
           rowsPerPageOptions={activeRowsPerPageOptions}
           component="div"
           count={totalUsers}
@@ -717,7 +830,6 @@ const UsersPage: React.FC<Props> = ({
           page={page}
           onPageChange={handleChangePage}
           onRowsPerPageChange={handleChangeRowsPerPage}
-          sx={{ borderTop: 1, borderColor: 'divider' }}
         />
       </Card>
 

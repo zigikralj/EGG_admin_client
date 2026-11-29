@@ -7,7 +7,6 @@ import {
   TableRow,
   TableCell,
   TableContainer,
-  TablePagination,
   TableSortLabel,
   TextField,
   Button,
@@ -17,6 +16,8 @@ import {
   Typography,
   Autocomplete,
   Tooltip,
+  Paper,
+  Link,
 } from '@mui/material';
 
 import type { Client, Permit, TableViewProps } from '../../types';
@@ -26,10 +27,11 @@ import { useTableView } from '../../hooks/useTableView';
 import { TableOptionsSelector, type ColumnDef } from '../../components/common/ColumnSelector';
 import { TableFilterSelector } from '../../components/common/TableFilterSelector';
 import { TableSearchInput } from '../../components/common/TableSearchInput';
+import { ResponsiveDataView, MobileTablePagination } from '../../components/common/ResponsiveDataView';
 import { ClientModal } from '../../components/client';
 import type { ModalMode } from '../../components/common/modal/ViewEditModalBase';
 import { ErrorDialog } from '../../components/common/dialogs/ErrorDialog';
-import { AddIcon, EditIcon, DeleteIcon, ArrowUpwardIcon, ArrowDownwardIcon, RefreshIcon, HistoryIcon } from '../../components/icons';
+import { AddIcon, EditIcon, DeleteIcon, ArrowUpwardIcon, ArrowDownwardIcon, RefreshIcon, HistoryIcon, EmailIcon, PhoneIcon } from '../../components/icons';
 import { HistoryTimelineModal } from '../../components/history';
 
 interface Props extends Partial<TableViewProps> {}
@@ -377,194 +379,317 @@ const ClientsPage: React.FC<Props> = ({
           </Box>
         </Box>
 
-        <TableContainer sx={{ flex: 1, overflowY: 'auto', overflowX: 'auto' }}>
-          <Table stickyHeader sx={{ width: '100%', minWidth: 600 }}>
-            <TableHead>
-              <TableRow>
-                {activeCols.includes('name') && (
-                  <TableCell>
-                    <TableSortLabel
-                      active={sortColumn === 'name'}
-                      direction={sortColumn === 'name' ? sortDirection : 'asc'}
-                      onClick={() => handleSort('name')}
-                    >
-                      {t('colClientName')}
-                    </TableSortLabel>
-                  </TableCell>
+        <ResponsiveDataView
+          items={displayedClients}
+          keyExtractor={(c) => c.id}
+          isEmpty={displayedClients.length === 0}
+          emptyMessage={t('emptyClients')}
+          renderMobileCard={(c: Client) => {
+            const clientPermits = getClientPermits(c);
+            return (
+              <Paper
+                variant="outlined"
+                onClick={() => openView(c)}
+                sx={{
+                  p: 1.5,
+                  borderRadius: 2,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 1,
+                }}
+              >
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
+                  <Box sx={{ minWidth: 0, flex: 1 }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 700, wordBreak: 'break-word' }}>
+                      {c.name}
+                    </Typography>
+                    {c.city && (
+                      <Typography variant="caption" color="text.secondary">
+                        {c.city}
+                      </Typography>
+                    )}
+                  </Box>
+                  <Chip
+                    label={`${c.projects ? c.projects.length : 0} ${t('colProjectCount')}`}
+                    size="small"
+                    color="primary"
+                    variant="outlined"
+                  />
+                </Box>
+
+                {c.contactPerson && (
+                  <Typography variant="body2" color="text.secondary">
+                    {t('colContactPerson')}: <strong>{c.contactPerson}</strong>
+                  </Typography>
                 )}
-                {activeCols.includes('city') && (
-                  <TableCell>
-                    <TableSortLabel
-                      active={sortColumn === 'city'}
-                      direction={sortColumn === 'city' ? sortDirection : 'asc'}
-                      onClick={() => handleSort('city')}
-                    >
-                      {t('colCity')}
-                    </TableSortLabel>
-                  </TableCell>
+
+                {(c.email || c.phone) && (
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }} onClick={(e) => e.stopPropagation()}>
+                    {c.email && (
+                      <Link
+                        href={`mailto:${c.email}`}
+                        underline="hover"
+                        sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, fontSize: '0.8rem', wordBreak: 'break-all' }}
+                      >
+                        <EmailIcon sx={{ fontSize: 15 }} />
+                        {c.email}
+                      </Link>
+                    )}
+                    {c.phone && (
+                      <Link
+                        href={`tel:${c.phone}`}
+                        underline="hover"
+                        sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.5, fontSize: '0.8rem' }}
+                      >
+                        <PhoneIcon sx={{ fontSize: 15 }} />
+                        {c.phone}
+                      </Link>
+                    )}
+                  </Box>
                 )}
-                {activeCols.includes('contactPerson') && (
-                  <TableCell>
-                    <TableSortLabel
-                      active={sortColumn === 'contactPerson'}
-                      direction={sortColumn === 'contactPerson' ? sortDirection : 'asc'}
-                      onClick={() => handleSort('contactPerson')}
-                    >
-                      {t('colContactPerson')}
-                    </TableSortLabel>
-                  </TableCell>
+
+                {clientPermits.length > 0 && (
+                  <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
+                    {clientPermits.map((p) => (
+                      <Chip
+                        key={p.id}
+                        label={`${p.permitNumber}${p.indexNumber ? ` (${p.indexNumber})` : ''}`}
+                        size="small"
+                        variant="outlined"
+                        color="secondary"
+                      />
+                    ))}
+                  </Box>
                 )}
-                {activeCols.includes('email') && (
-                  <TableCell>
-                    <TableSortLabel
-                      active={sortColumn === 'email'}
-                      direction={sortColumn === 'email' ? sortDirection : 'asc'}
-                      onClick={() => handleSort('email')}
-                    >
-                      {t('colEmail')}
-                    </TableSortLabel>
-                  </TableCell>
+
+                {hasAnyRowAction && (
+                  <Box
+                    onClick={(e) => e.stopPropagation()}
+                    sx={{
+                      display: 'flex',
+                      justifyContent: 'flex-end',
+                      gap: 0.5,
+                      pt: 0.75,
+                      borderTop: '1px solid',
+                      borderColor: 'divider',
+                    }}
+                  >
+                    {canViewHistory && (
+                      <IconButton
+                        size="small"
+                        color="secondary"
+                        onClick={() => setHistoryModalState({ open: true, client: c })}
+                      >
+                        <HistoryIcon fontSize="small" />
+                      </IconButton>
+                    )}
+                    {canEdit && (
+                      <IconButton size="small" color="info" onClick={() => openEdit(c)}>
+                        <EditIcon fontSize="small" />
+                      </IconButton>
+                    )}
+                    {canDelete && (
+                      <IconButton size="small" color="error" onClick={() => onDeleteClient(c.id)}>
+                        <DeleteIcon fontSize="small" />
+                      </IconButton>
+                    )}
+                  </Box>
                 )}
-                {activeCols.includes('phone') && (
-                  <TableCell>
-                    <TableSortLabel
-                      active={sortColumn === 'phone'}
-                      direction={sortColumn === 'phone' ? sortDirection : 'asc'}
-                      onClick={() => handleSort('phone')}
-                    >
-                      {t('colPhone')}
-                    </TableSortLabel>
-                  </TableCell>
-                )}
-                {activeCols.includes('permit') && (
-                  <TableCell>
-                    <TableSortLabel
-                      active={sortColumn === 'permit'}
-                      direction={sortColumn === 'permit' ? sortDirection : 'asc'}
-                      onClick={() => handleSort('permit')}
-                    >
-                      {t('colPermit')}
-                    </TableSortLabel>
-                  </TableCell>
-                )}
-                {activeCols.includes('projectCount') && (
-                  <TableCell>
-                    <TableSortLabel
-                      active={sortColumn === 'projectCount'}
-                      direction={sortColumn === 'projectCount' ? sortDirection : 'asc'}
-                      onClick={() => handleSort('projectCount')}
-                    >
-                      {t('colProjectCount')}
-                    </TableSortLabel>
-                  </TableCell>
-                )}
-                {hasAnyRowAction && <TableCell align="right">{t('colActions')}</TableCell>}
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {displayedClients.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={activeCols.length + (hasAnyRowAction ? 1 : 0)} align="center" sx={{ py: 3, color: 'text.secondary' }}>
-                    {t('emptyClients')}
-                  </TableCell>
-                </TableRow>
-              ) : (
-                displayedClients.map((c: Client) => (
-                  <TableRow key={c.id} hover onClick={() => openView(c)} sx={{ cursor: 'pointer' }}>
+              </Paper>
+            );
+          }}
+          desktopTable={
+            <TableContainer sx={{ flex: 1, overflowY: 'auto', overflowX: 'auto' }}>
+              <Table stickyHeader sx={{ width: '100%', minWidth: 600 }}>
+                <TableHead>
+                  <TableRow>
                     {activeCols.includes('name') && (
                       <TableCell>
-                        <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-                          {c.name}
-                        </Typography>
+                        <TableSortLabel
+                          active={sortColumn === 'name'}
+                          direction={sortColumn === 'name' ? sortDirection : 'asc'}
+                          onClick={() => handleSort('name')}
+                        >
+                          {t('colClientName')}
+                        </TableSortLabel>
                       </TableCell>
                     )}
-                    {activeCols.includes('city') && <TableCell>{c.city || '—'}</TableCell>}
-                    {activeCols.includes('contactPerson') && <TableCell>{c.contactPerson || '—'}</TableCell>}
-                    {activeCols.includes('email') && <TableCell>{c.email || '—'}</TableCell>}
-                    {activeCols.includes('phone') && <TableCell>{c.phone || '—'}</TableCell>}
+                    {activeCols.includes('city') && (
+                      <TableCell>
+                        <TableSortLabel
+                          active={sortColumn === 'city'}
+                          direction={sortColumn === 'city' ? sortDirection : 'asc'}
+                          onClick={() => handleSort('city')}
+                        >
+                          {t('colCity')}
+                        </TableSortLabel>
+                      </TableCell>
+                    )}
+                    {activeCols.includes('contactPerson') && (
+                      <TableCell>
+                        <TableSortLabel
+                          active={sortColumn === 'contactPerson'}
+                          direction={sortColumn === 'contactPerson' ? sortDirection : 'asc'}
+                          onClick={() => handleSort('contactPerson')}
+                        >
+                          {t('colContactPerson')}
+                        </TableSortLabel>
+                      </TableCell>
+                    )}
+                    {activeCols.includes('email') && (
+                      <TableCell>
+                        <TableSortLabel
+                          active={sortColumn === 'email'}
+                          direction={sortColumn === 'email' ? sortDirection : 'asc'}
+                          onClick={() => handleSort('email')}
+                        >
+                          {t('colEmail')}
+                        </TableSortLabel>
+                      </TableCell>
+                    )}
+                    {activeCols.includes('phone') && (
+                      <TableCell>
+                        <TableSortLabel
+                          active={sortColumn === 'phone'}
+                          direction={sortColumn === 'phone' ? sortDirection : 'asc'}
+                          onClick={() => handleSort('phone')}
+                        >
+                          {t('colPhone')}
+                        </TableSortLabel>
+                      </TableCell>
+                    )}
                     {activeCols.includes('permit') && (
                       <TableCell>
-                        {(() => {
-                          const clientPermits = getClientPermits(c);
-                          if (!clientPermits.length) return '—';
-                          return (
-                            <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
-                              {clientPermits.map((p) => (
-                                <Chip
-                                  key={p.id}
-                                  label={`${p.permitNumber}${p.indexNumber ? ` (${p.indexNumber})` : ''}`}
-                                  size="small"
-                                  variant="outlined"
-                                  color="secondary"
-                                />
-                              ))}
-                            </Box>
-                          );
-                        })()}
+                        <TableSortLabel
+                          active={sortColumn === 'permit'}
+                          direction={sortColumn === 'permit' ? sortDirection : 'asc'}
+                          onClick={() => handleSort('permit')}
+                        >
+                          {t('colPermit')}
+                        </TableSortLabel>
                       </TableCell>
                     )}
                     {activeCols.includes('projectCount') && (
                       <TableCell>
-                        <Chip
-                          label={c.projects ? c.projects.length : 0}
-                          size="small"
-                          color="primary"
-                          variant="outlined"
-                        />
+                        <TableSortLabel
+                          active={sortColumn === 'projectCount'}
+                          direction={sortColumn === 'projectCount' ? sortDirection : 'asc'}
+                          onClick={() => handleSort('projectCount')}
+                        >
+                          {t('colProjectCount')}
+                        </TableSortLabel>
                       </TableCell>
                     )}
-                    {hasAnyRowAction && (
-                      <TableCell align="right">
-                        <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5 }}>
-                          {canViewHistory && (
-                            <Tooltip title={t('historyModalTitle')}>
-                              <IconButton
-                                size="small"
-                                color="secondary"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setHistoryModalState({ open: true, client: c });
-                                }}
-                              >
-                                <HistoryIcon fontSize="small" />
-                              </IconButton>
-                            </Tooltip>
-                          )}
-                          {canEdit && (
-                            <IconButton
-                              size="small"
-                              color="info"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                openEdit(c);
-                              }}
-                            >
-                              <EditIcon fontSize="small" />
-                            </IconButton>
-                          )}
-                          {canDelete && (
-                            <IconButton
-                              size="small"
-                              color="error"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onDeleteClient(c.id);
-                              }}
-                            >
-                              <DeleteIcon fontSize="small" />
-                            </IconButton>
-                          )}
-                        </Box>
-                      </TableCell>
-                    )}
+                    {hasAnyRowAction && <TableCell align="right">{t('colActions')}</TableCell>}
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </TableContainer>
+                </TableHead>
+                <TableBody>
+                  {displayedClients.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={activeCols.length + (hasAnyRowAction ? 1 : 0)} align="center" sx={{ py: 3, color: 'text.secondary' }}>
+                        {t('emptyClients')}
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    displayedClients.map((c: Client) => (
+                      <TableRow key={c.id} hover onClick={() => openView(c)} sx={{ cursor: 'pointer' }}>
+                        {activeCols.includes('name') && (
+                          <TableCell>
+                            <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                              {c.name}
+                            </Typography>
+                          </TableCell>
+                        )}
+                        {activeCols.includes('city') && <TableCell>{c.city || '—'}</TableCell>}
+                        {activeCols.includes('contactPerson') && <TableCell>{c.contactPerson || '—'}</TableCell>}
+                        {activeCols.includes('email') && <TableCell>{c.email || '—'}</TableCell>}
+                        {activeCols.includes('phone') && <TableCell>{c.phone || '—'}</TableCell>}
+                        {activeCols.includes('permit') && (
+                          <TableCell>
+                            {(() => {
+                              const clientPermits = getClientPermits(c);
+                              if (!clientPermits.length) return '—';
+                              return (
+                                <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
+                                  {clientPermits.map((p) => (
+                                    <Chip
+                                      key={p.id}
+                                      label={`${p.permitNumber}${p.indexNumber ? ` (${p.indexNumber})` : ''}`}
+                                      size="small"
+                                      variant="outlined"
+                                      color="secondary"
+                                    />
+                                  ))}
+                                </Box>
+                              );
+                            })()}
+                          </TableCell>
+                        )}
+                        {activeCols.includes('projectCount') && (
+                          <TableCell>
+                            <Chip
+                              label={c.projects ? c.projects.length : 0}
+                              size="small"
+                              color="primary"
+                              variant="outlined"
+                            />
+                          </TableCell>
+                        )}
+                        {hasAnyRowAction && (
+                          <TableCell align="right">
+                            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5 }}>
+                              {canViewHistory && (
+                                <Tooltip title={t('historyModalTitle')}>
+                                  <IconButton
+                                    size="small"
+                                    color="secondary"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setHistoryModalState({ open: true, client: c });
+                                    }}
+                                  >
+                                    <HistoryIcon fontSize="small" />
+                                  </IconButton>
+                                </Tooltip>
+                              )}
+                              {canEdit && (
+                                <IconButton
+                                  size="small"
+                                  color="info"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    openEdit(c);
+                                  }}
+                                >
+                                  <EditIcon fontSize="small" />
+                                </IconButton>
+                              )}
+                              {canDelete && (
+                                <IconButton
+                                  size="small"
+                                  color="error"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    onDeleteClient(c.id);
+                                  }}
+                                >
+                                  <DeleteIcon fontSize="small" />
+                                </IconButton>
+                              )}
+                            </Box>
+                          </TableCell>
+                        )}
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          }
+        />
 
-        <TablePagination
+        <MobileTablePagination
           rowsPerPageOptions={activeRowsPerPageOptions}
           component="div"
           count={totalClients}
@@ -572,7 +697,6 @@ const ClientsPage: React.FC<Props> = ({
           page={page}
           onPageChange={handleChangePage}
           onRowsPerPageChange={handleChangeRowsPerPage}
-          sx={{ borderTop: 1, borderColor: 'divider' }}
         />
       </Card>
 

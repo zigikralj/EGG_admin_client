@@ -7,7 +7,6 @@ import {
   TableRow,
   TableCell,
   TableContainer,
-  TablePagination,
   TableSortLabel,
   TextField,
   Button,
@@ -16,6 +15,7 @@ import {
   Typography,
   Autocomplete,
   Tooltip,
+  Paper,
 } from '@mui/material';
 
 import type { Category, TableViewProps } from '../../types';
@@ -24,6 +24,7 @@ import { useAuth } from '../../context/AuthContext';
 import { TableOptionsSelector, type ColumnDef } from '../../components/common/ColumnSelector';
 import { TableFilterSelector } from '../../components/common/TableFilterSelector';
 import { TableSearchInput } from '../../components/common/TableSearchInput';
+import { ResponsiveDataView, MobileTablePagination } from '../../components/common/ResponsiveDataView';
 import { CategoryModal } from '../../components/category';
 import { type ModalMode } from '../../components/common/modal/ViewEditModalBase';
 import { ErrorDialog } from '../../components/common/dialogs/ErrorDialog';
@@ -300,87 +301,142 @@ const CategoriesPage: React.FC<Props> = ({
           </Box>
         </Box>
 
-        <TableContainer sx={{ flex: 1, overflowY: 'auto', overflowX: 'auto' }}>
-          <Table stickyHeader sx={{ width: '100%', minWidth: 500 }}>
-            <TableHead>
-              <TableRow>
-                {activeCols.includes('name') && (
-                  <TableCell>
-                    <TableSortLabel
-                      active={sortColumn === 'name'}
-                      direction={sortColumn === 'name' ? sortDirection : 'asc'}
-                      onClick={() => handleSort('name')}
-                    >
-                      {t('colCategoryName')}
-                    </TableSortLabel>
-                  </TableCell>
-                )}
-                {activeCols.includes('description') && (
-                  <TableCell>
-                    <TableSortLabel
-                      active={sortColumn === 'description'}
-                      direction={sortColumn === 'description' ? sortDirection : 'asc'}
-                      onClick={() => handleSort('description')}
-                    >
-                      {t('colDescription')}
-                    </TableSortLabel>
-                  </TableCell>
-                )}
-                {hasAnyRowAction && <TableCell align="right">{t('colActions')}</TableCell>}
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {sortedCategories.length === 0 ? (
-                <TableRow>
-                  <TableCell
-                    colSpan={activeCols.length + (hasAnyRowAction ? 1 : 0)}
-                    align="center"
-                    sx={{ py: 3, color: 'text.secondary' }}
-                  >
-                    {t('emptyCategories')}
-                  </TableCell>
-                </TableRow>
-              ) : (
-                paginatedCategories.map((c) => (
-                  <TableRow key={c.id} hover sx={{ cursor: 'pointer' }} onClick={() => openView(c)}>
+        <ResponsiveDataView
+          items={paginatedCategories}
+          keyExtractor={(c) => c.id}
+          isEmpty={sortedCategories.length === 0}
+          emptyMessage={t('emptyCategories')}
+          renderMobileCard={(c) => (
+            <Paper
+              variant="outlined"
+              onClick={() => openView(c)}
+              sx={{
+                p: 1.5,
+                borderRadius: 2,
+                cursor: 'pointer',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 0.75,
+              }}
+            >
+              <Typography variant="subtitle2" sx={{ fontWeight: 700, wordBreak: 'break-word' }}>
+                {c.name}
+              </Typography>
+              {c.description && (
+                <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'pre-line', fontSize: '0.82rem' }}>
+                  {c.description}
+                </Typography>
+              )}
+              {hasAnyRowAction && (
+                <Box
+                  onClick={(e) => e.stopPropagation()}
+                  sx={{
+                    display: 'flex',
+                    justifyContent: 'flex-end',
+                    gap: 0.5,
+                    pt: 0.75,
+                    borderTop: '1px solid',
+                    borderColor: 'divider',
+                  }}
+                >
+                  {canEdit && (
+                    <IconButton size="small" color="info" onClick={() => openEdit(c)}>
+                      <EditIcon fontSize="small" />
+                    </IconButton>
+                  )}
+                  {canDelete && (
+                    <IconButton size="small" color="error" onClick={() => onDeleteCategory(c.id)}>
+                      <DeleteIcon fontSize="small" />
+                    </IconButton>
+                  )}
+                </Box>
+              )}
+            </Paper>
+          )}
+          desktopTable={
+            <TableContainer sx={{ flex: 1, overflowY: 'auto', overflowX: 'auto' }}>
+              <Table stickyHeader sx={{ width: '100%', minWidth: 500 }}>
+                <TableHead>
+                  <TableRow>
                     {activeCols.includes('name') && (
                       <TableCell>
-                        <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-                          {c.name}
-                        </Typography>
+                        <TableSortLabel
+                          active={sortColumn === 'name'}
+                          direction={sortColumn === 'name' ? sortDirection : 'asc'}
+                          onClick={() => handleSort('name')}
+                        >
+                          {t('colCategoryName')}
+                        </TableSortLabel>
                       </TableCell>
                     )}
                     {activeCols.includes('description') && (
                       <TableCell>
-                        <Typography variant="body2" sx={{ color: 'text.secondary', whiteSpace: 'pre-line' }}>
-                          {c.description || '—'}
-                        </Typography>
+                        <TableSortLabel
+                          active={sortColumn === 'description'}
+                          direction={sortColumn === 'description' ? sortDirection : 'asc'}
+                          onClick={() => handleSort('description')}
+                        >
+                          {t('colDescription')}
+                        </TableSortLabel>
                       </TableCell>
                     )}
-                    {hasAnyRowAction && (
-                      <TableCell align="right" onClick={(e) => e.stopPropagation()}>
-                        <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5 }}>
-                          {canEdit && (
-                            <IconButton size="small" color="info" onClick={() => openEdit(c)}>
-                              <EditIcon fontSize="small" />
-                            </IconButton>
-                          )}
-                          {canDelete && (
-                            <IconButton size="small" color="error" onClick={() => onDeleteCategory(c.id)}>
-                              <DeleteIcon fontSize="small" />
-                            </IconButton>
-                          )}
-                        </Box>
-                      </TableCell>
-                    )}
+                    {hasAnyRowAction && <TableCell align="right">{t('colActions')}</TableCell>}
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </TableContainer>
+                </TableHead>
+                <TableBody>
+                  {sortedCategories.length === 0 ? (
+                    <TableRow>
+                      <TableCell
+                        colSpan={activeCols.length + (hasAnyRowAction ? 1 : 0)}
+                        align="center"
+                        sx={{ py: 3, color: 'text.secondary' }}
+                      >
+                        {t('emptyCategories')}
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    paginatedCategories.map((c) => (
+                      <TableRow key={c.id} hover sx={{ cursor: 'pointer' }} onClick={() => openView(c)}>
+                        {activeCols.includes('name') && (
+                          <TableCell>
+                            <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                              {c.name}
+                            </Typography>
+                          </TableCell>
+                        )}
+                        {activeCols.includes('description') && (
+                          <TableCell>
+                            <Typography variant="body2" sx={{ color: 'text.secondary', whiteSpace: 'pre-line' }}>
+                              {c.description || '—'}
+                            </Typography>
+                          </TableCell>
+                        )}
+                        {hasAnyRowAction && (
+                          <TableCell align="right" onClick={(e) => e.stopPropagation()}>
+                            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5 }}>
+                              {canEdit && (
+                                <IconButton size="small" color="info" onClick={() => openEdit(c)}>
+                                  <EditIcon fontSize="small" />
+                                </IconButton>
+                              )}
+                              {canDelete && (
+                                <IconButton size="small" color="error" onClick={() => onDeleteCategory(c.id)}>
+                                  <DeleteIcon fontSize="small" />
+                                </IconButton>
+                              )}
+                            </Box>
+                          </TableCell>
+                        )}
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          }
+        />
 
-        <TablePagination
+        <MobileTablePagination
           rowsPerPageOptions={activeRowsPerPageOptions}
           component="div"
           count={sortedCategories.length}
@@ -388,7 +444,6 @@ const CategoriesPage: React.FC<Props> = ({
           page={page}
           onPageChange={handleChangePage}
           onRowsPerPageChange={handleChangeRowsPerPage}
-          sx={{ borderTop: 1, borderColor: 'divider' }}
         />
       </Card>
 

@@ -1,0 +1,17 @@
+{
+  "name": "Ekos Green Group - Project Tracker",
+  "short_name": "Ekos Tracker",
+  "description": "Project tracking, permits, reminders, and invoicing for Ekos Green Group.",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#F2F4EE",
+  "theme_color": "#121a16",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

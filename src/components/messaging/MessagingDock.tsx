@@ -12,7 +12,9 @@ import {
   ListItemIcon,
   ListItemText,
   Switch,
+  Drawer,
 } from '@mui/material';
+import CloseIcon from '@mui/icons-material/Close';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp';
 import DoNotDisturbOnOutlinedIcon from '@mui/icons-material/DoNotDisturbOnOutlined';
@@ -25,11 +27,13 @@ import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { useAuth } from '../../context/AuthContext';
 import { useMessaging } from '../../context/MessagingContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { useIsMobile } from '../../hooks/useIsMobile';
 import { MessagingConversationList } from './MessagingConversationList';
 import { MessagingWindow } from './MessagingWindow';
 import { NewMessagingWindow } from './NewMessagingWindow';
 
 export const MessagingDock: React.FC = () => {
+  const { isMobile } = useIsMobile();
   const { currentUser } = useAuth();
   const { t } = useLanguage();
   const {
@@ -108,6 +112,413 @@ export const MessagingDock: React.FC = () => {
     setOptionsMenuAnchor(null);
     setMenuView('root');
   };
+
+  const activeMobileWindow = isMobile
+    ? [...activeWindows].reverse().find((w) => !w.minimized) || null
+    : null;
+  const isMobileDrawerOpen = isMobile && (isOpen || isNewMessageOpen || Boolean(activeMobileWindow));
+
+  const handleCloseMobileDrawer = () => {
+    setIsOpen(false);
+    if (isNewMessageOpen) {
+      closeNewMessage();
+    }
+    activeWindows.forEach((w) => {
+      if (!w.minimized) {
+        toggleMinimize(w.conversationId);
+      }
+    });
+  };
+
+  const optionsMenu = (
+    <Menu
+      anchorEl={optionsMenuAnchor}
+      open={Boolean(optionsMenuAnchor)}
+      onClose={handleCloseMenu}
+      slotProps={{
+        paper: {
+          sx: {
+            borderRadius: 2,
+            minWidth: menuView === 'notifications' ? 270 : 220,
+            maxWidth: 300,
+          },
+        },
+      }}
+    >
+      {menuView === 'root' ? (
+        <>
+          <Typography
+            variant="caption"
+            sx={{ px: 2, py: 0.75, display: 'block', color: 'text.secondary', fontWeight: 700 }}
+          >
+            {t('messagingOptions')}
+          </Typography>
+          <MenuItem
+            onClick={() => setMenuView('dnd')}
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              py: 1,
+            }}
+          >
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+              <ListItemIcon sx={{ minWidth: 28 }}>
+                <DoNotDisturbOnOutlinedIcon
+                  fontSize="small"
+                  sx={{ color: isDndActive ? 'warning.main' : 'text.secondary' }}
+                />
+              </ListItemIcon>
+              <ListItemText
+                primary={t('messagingDnd')}
+                secondary={isDndActive ? t('messagingDndActive') : undefined}
+                slotProps={{
+                  primary: { sx: { fontSize: '0.875rem', fontWeight: 500 } },
+                  secondary: { sx: { fontSize: '0.725rem', color: 'warning.main', fontWeight: 600 } },
+                }}
+              />
+            </Box>
+            <ChevronRightIcon fontSize="small" sx={{ color: 'text.secondary' }} />
+          </MenuItem>
+
+          <MenuItem
+            onClick={() => setMenuView('notifications')}
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              py: 1,
+            }}
+          >
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+              <ListItemIcon sx={{ minWidth: 28 }}>
+                {notificationPermission === 'denied' ? (
+                  <NotificationsOffOutlinedIcon fontSize="small" sx={{ color: 'error.main' }} />
+                ) : (
+                  <NotificationsActiveOutlinedIcon
+                    fontSize="small"
+                    sx={{ color: isNotificationsActive ? 'primary.main' : 'text.secondary' }}
+                  />
+                )}
+              </ListItemIcon>
+              <ListItemText
+                primary={t('messagingDesktopNotifications')}
+                secondary={notificationStatusText}
+                slotProps={{
+                  primary: { sx: { fontSize: '0.875rem', fontWeight: 500 } },
+                  secondary: {
+                    sx: {
+                      fontSize: '0.725rem',
+                      color:
+                        notificationPermission === 'denied'
+                          ? 'error.main'
+                          : isNotificationsActive
+                            ? 'primary.main'
+                            : 'text.secondary',
+                      fontWeight: 600,
+                    },
+                  },
+                }}
+              />
+            </Box>
+            <ChevronRightIcon fontSize="small" sx={{ color: 'text.secondary' }} />
+          </MenuItem>
+        </>
+      ) : menuView === 'dnd' ? (
+        <>
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              px: 1,
+              py: 0.75,
+              borderBottom: 1,
+              borderColor: 'divider',
+            }}
+          >
+            <IconButton
+              size="small"
+              onClick={() => setMenuView('root')}
+              sx={{ p: 0.5, mr: 0.5, color: 'text.secondary' }}
+            >
+              <ArrowBackIcon fontSize="small" />
+            </IconButton>
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: '0.85rem' }}>
+              {t('messagingDnd')}
+            </Typography>
+          </Box>
+          {isDndActive && (
+            <MenuItem onClick={() => handleApplyDnd(undefined, undefined, true)}>
+              <ListItemIcon>
+                <NotificationsActiveOutlinedIcon fontSize="small" color="primary" />
+              </ListItemIcon>
+              <ListItemText primary={t('messagingTurnOffDnd')} secondary={t('messagingResumeNotifications')} />
+            </MenuItem>
+          )}
+          <MenuItem onClick={() => handleApplyDnd(30)}>{t('messagingFor30Min')}</MenuItem>
+          <MenuItem onClick={() => handleApplyDnd(60)}>{t('messagingFor1Hour')}</MenuItem>
+          <MenuItem onClick={() => handleApplyDnd(240)}>{t('messagingFor4Hours')}</MenuItem>
+          <MenuItem onClick={() => handleApplyDnd(1440)}>{t('messagingFor24Hours')}</MenuItem>
+          <MenuItem onClick={() => handleApplyDnd(undefined, true)}>{t('messagingUntilTurnOn')}</MenuItem>
+        </>
+      ) : (
+        <>
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              px: 1,
+              py: 0.75,
+              borderBottom: 1,
+              borderColor: 'divider',
+            }}
+          >
+            <IconButton
+              size="small"
+              onClick={() => setMenuView('root')}
+              sx={{ p: 0.5, mr: 0.5, color: 'text.secondary' }}
+            >
+              <ArrowBackIcon fontSize="small" />
+            </IconButton>
+            <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: '0.85rem' }}>
+              {t('messagingDesktopNotifications')}
+            </Typography>
+          </Box>
+
+          {notificationPermission === 'unsupported' ? (
+            <Typography
+              variant="caption"
+              sx={{ px: 2, py: 1.5, display: 'block', color: 'text.secondary' }}
+            >
+              {t('messagingNotificationsUnsupported')}
+            </Typography>
+          ) : notificationPermission === 'denied' ? (
+            <Box sx={{ px: 2, py: 1.5 }}>
+              <Typography
+                variant="body2"
+                sx={{ fontWeight: 600, color: 'error.main', fontSize: '0.825rem' }}
+              >
+                {t('messagingNotificationsBlocked')}
+              </Typography>
+              <Typography
+                variant="caption"
+                sx={{ display: 'block', color: 'text.secondary', mt: 0.5, lineHeight: 1.35 }}
+              >
+                {t('messagingNotificationsBlockedHint')}
+              </Typography>
+            </Box>
+          ) : (
+            <Box sx={{ py: 0.5 }}>
+              <Box
+                onClick={() => void setDesktopNotificationsEnabled(!isNotificationsActive)}
+                sx={{
+                  px: 2,
+                  py: 1,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 1.5,
+                  cursor: 'pointer',
+                  '&:hover': { bgcolor: 'action.hover' },
+                }}
+              >
+                <Typography variant="body2" sx={{ fontWeight: 500, fontSize: '0.85rem' }}>
+                  {t('messagingEnableNotifications')}
+                </Typography>
+                <Switch
+                  size="small"
+                  checked={isNotificationsActive}
+                  onChange={(e) => {
+                    e.stopPropagation();
+                    void setDesktopNotificationsEnabled(e.target.checked);
+                  }}
+                  onClick={(e) => e.stopPropagation()}
+                />
+              </Box>
+
+              <Box
+                onClick={() => {
+                  if (isNotificationsActive) {
+                    setDesktopNotificationsShowPreview(!notificationPrefs.showPreview);
+                  }
+                }}
+                sx={{
+                  px: 2,
+                  py: 1,
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  justifyContent: 'space-between',
+                  gap: 1.5,
+                  cursor: isNotificationsActive ? 'pointer' : 'default',
+                  opacity: isNotificationsActive ? 1 : 0.6,
+                  '&:hover': isNotificationsActive ? { bgcolor: 'action.hover' } : undefined,
+                }}
+              >
+                <Box sx={{ minWidth: 0 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 500, fontSize: '0.85rem' }}>
+                    {t('messagingShowMessagePreview')}
+                  </Typography>
+                  <Typography
+                    variant="caption"
+                    sx={{ display: 'block', color: 'text.secondary', lineHeight: 1.3, mt: 0.25 }}
+                  >
+                    {t('messagingShowMessagePreviewHint')}
+                  </Typography>
+                </Box>
+                <Switch
+                  size="small"
+                  disabled={!isNotificationsActive}
+                  checked={notificationPrefs.showPreview}
+                  onChange={(e) => {
+                    e.stopPropagation();
+                    setDesktopNotificationsShowPreview(e.target.checked);
+                  }}
+                  onClick={(e) => e.stopPropagation()}
+                />
+              </Box>
+            </Box>
+          )}
+        </>
+      )}
+    </Menu>
+  );
+
+  if (isMobile) {
+    return (
+      <>
+        <Drawer
+          anchor="bottom"
+          open={isMobileDrawerOpen}
+          onClose={handleCloseMobileDrawer}
+          sx={{ zIndex: 1350 }}
+          slotProps={{
+            paper: {
+              sx: {
+                height: '100dvh',
+                maxHeight: '100dvh',
+                width: '100%',
+                borderRadius: 0,
+                display: 'flex',
+                flexDirection: 'column',
+                overflow: 'hidden',
+                bgcolor: 'background.paper',
+              },
+            },
+          }}
+        >
+          {isNewMessageOpen ? (
+            <NewMessagingWindow
+              minimized={false}
+              fullScreenMobile
+              onMobileBack={() => {
+                closeNewMessage();
+                setIsOpen(true);
+              }}
+              onClose={handleCloseMobileDrawer}
+              onToggleMinimize={() => {}}
+            />
+          ) : activeMobileWindow ? (
+            <MessagingWindow
+              conversationId={activeMobileWindow.conversationId}
+              minimized={false}
+              title={activeMobileWindow.title}
+              fullScreenMobile
+              onMobileBack={() => {
+                toggleMinimize(activeMobileWindow.conversationId);
+                setIsOpen(true);
+              }}
+              onClose={handleCloseMobileDrawer}
+              onToggleMinimize={() => {}}
+            />
+          ) : (
+            <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', width: '100%', pb: 'env(safe-area-inset-bottom, 0px)' }}>
+              <Box
+                sx={{
+                  height: 54,
+                  minHeight: 54,
+                  px: 1.5,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  borderBottom: 1,
+                  borderColor: 'divider',
+                  bgcolor: 'background.paper',
+                }}
+              >
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
+                  <Badge
+                    overlap="circular"
+                    anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                    variant="dot"
+                    sx={{
+                      '& .MuiBadge-badge': {
+                        bgcolor: isDndActive ? '#f59e0b' : '#22c55e',
+                        width: 9,
+                        height: 9,
+                        minWidth: 9,
+                        borderRadius: '50%',
+                        border: '1.5px solid white',
+                      },
+                    }}
+                  >
+                    <Avatar
+                      src={currentUser?.avatarUrl || undefined}
+                      sx={{ width: 28, height: 28, fontSize: '0.8rem', fontWeight: 600 }}
+                    >
+                      {currentUser?.name?.charAt(0)?.toUpperCase() || 'U'}
+                    </Avatar>
+                  </Badge>
+                  <Typography sx={{ fontWeight: 700, fontSize: '1rem' }}>
+                    {t('messagingTitle')}
+                  </Typography>
+                  {isDndActive ? (
+                    <DoNotDisturbOnOutlinedIcon sx={{ fontSize: '1.05rem', color: 'warning.main' }} />
+                  ) : totalUnreadCount > 0 ? (
+                    <Badge
+                      badgeContent={totalUnreadCount}
+                      color="error"
+                      max={99}
+                      sx={{
+                        '& .MuiBadge-badge': {
+                          position: 'static',
+                          transform: 'none',
+                          height: 18,
+                          minWidth: 18,
+                          fontSize: '0.7rem',
+                          fontWeight: 700,
+                          px: 0.5,
+                        },
+                      }}
+                    />
+                  ) : null}
+                </Box>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                  <IconButton
+                    size="small"
+                    onClick={(e) => {
+                      setOptionsMenuAnchor(e.currentTarget);
+                      setMenuView('root');
+                    }}
+                    sx={{ color: isDndActive ? 'warning.main' : 'text.secondary' }}
+                  >
+                    <MoreHorizIcon fontSize="small" />
+                  </IconButton>
+                  <IconButton size="small" onClick={() => openNewMessage()} sx={{ color: 'text.secondary' }}>
+                    <DriveFileRenameOutlineIcon fontSize="small" />
+                  </IconButton>
+                  <IconButton size="small" onClick={handleCloseMobileDrawer} aria-label={t('btnClose')}>
+                    <CloseIcon fontSize="small" />
+                  </IconButton>
+                </Box>
+              </Box>
+              <MessagingConversationList onClose={handleCloseMobileDrawer} />
+            </Box>
+          )}
+        </Drawer>
+        {optionsMenu}
+      </>
+    );
+  }
 
   return (
     <Box
@@ -324,256 +735,7 @@ export const MessagingDock: React.FC = () => {
       ))}
 
       {/* Options Menu with nested DND and Desktop Notifications views */}
-      <Menu
-        anchorEl={optionsMenuAnchor}
-        open={Boolean(optionsMenuAnchor)}
-        onClose={handleCloseMenu}
-        slotProps={{
-          paper: {
-            sx: {
-              borderRadius: 2,
-              minWidth: menuView === 'notifications' ? 270 : 220,
-              maxWidth: 300,
-            },
-          },
-        }}
-      >
-        {menuView === 'root' ? (
-          <>
-            <Typography
-              variant="caption"
-              sx={{ px: 2, py: 0.75, display: 'block', color: 'text.secondary', fontWeight: 700 }}
-            >
-              {t('messagingOptions')}
-            </Typography>
-            <MenuItem
-              onClick={() => setMenuView('dnd')}
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                py: 1,
-              }}
-            >
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-                <ListItemIcon sx={{ minWidth: 28 }}>
-                  <DoNotDisturbOnOutlinedIcon
-                    fontSize="small"
-                    sx={{ color: isDndActive ? 'warning.main' : 'text.secondary' }}
-                  />
-                </ListItemIcon>
-                <ListItemText
-                  primary={t('messagingDnd')}
-                  secondary={isDndActive ? t('messagingDndActive') : undefined}
-                  slotProps={{
-                    primary: { sx: { fontSize: '0.875rem', fontWeight: 500 } },
-                    secondary: { sx: { fontSize: '0.725rem', color: 'warning.main', fontWeight: 600 } },
-                  }}
-                />
-              </Box>
-              <ChevronRightIcon fontSize="small" sx={{ color: 'text.secondary' }} />
-            </MenuItem>
-
-            <MenuItem
-              onClick={() => setMenuView('notifications')}
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                py: 1,
-              }}
-            >
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25 }}>
-                <ListItemIcon sx={{ minWidth: 28 }}>
-                  {notificationPermission === 'denied' ? (
-                    <NotificationsOffOutlinedIcon fontSize="small" sx={{ color: 'error.main' }} />
-                  ) : (
-                    <NotificationsActiveOutlinedIcon
-                      fontSize="small"
-                      sx={{ color: isNotificationsActive ? 'primary.main' : 'text.secondary' }}
-                    />
-                  )}
-                </ListItemIcon>
-                <ListItemText
-                  primary={t('messagingDesktopNotifications')}
-                  secondary={notificationStatusText}
-                  slotProps={{
-                    primary: { sx: { fontSize: '0.875rem', fontWeight: 500 } },
-                    secondary: {
-                      sx: {
-                        fontSize: '0.725rem',
-                        color:
-                          notificationPermission === 'denied'
-                            ? 'error.main'
-                            : isNotificationsActive
-                              ? 'primary.main'
-                              : 'text.secondary',
-                        fontWeight: 600,
-                      },
-                    },
-                  }}
-                />
-              </Box>
-              <ChevronRightIcon fontSize="small" sx={{ color: 'text.secondary' }} />
-            </MenuItem>
-          </>
-        ) : menuView === 'dnd' ? (
-          <>
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                px: 1,
-                py: 0.75,
-                borderBottom: 1,
-                borderColor: 'divider',
-              }}
-            >
-              <IconButton
-                size="small"
-                onClick={() => setMenuView('root')}
-                sx={{ p: 0.5, mr: 0.5, color: 'text.secondary' }}
-              >
-                <ArrowBackIcon fontSize="small" />
-              </IconButton>
-              <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: '0.85rem' }}>
-                {t('messagingDnd')}
-              </Typography>
-            </Box>
-            {isDndActive && (
-              <MenuItem onClick={() => handleApplyDnd(undefined, undefined, true)}>
-                <ListItemIcon>
-                  <NotificationsActiveOutlinedIcon fontSize="small" color="primary" />
-                </ListItemIcon>
-                <ListItemText primary={t('messagingTurnOffDnd')} secondary={t('messagingResumeNotifications')} />
-              </MenuItem>
-            )}
-            <MenuItem onClick={() => handleApplyDnd(30)}>{t('messagingFor30Min')}</MenuItem>
-            <MenuItem onClick={() => handleApplyDnd(60)}>{t('messagingFor1Hour')}</MenuItem>
-            <MenuItem onClick={() => handleApplyDnd(240)}>{t('messagingFor4Hours')}</MenuItem>
-            <MenuItem onClick={() => handleApplyDnd(1440)}>{t('messagingFor24Hours')}</MenuItem>
-            <MenuItem onClick={() => handleApplyDnd(undefined, true)}>{t('messagingUntilTurnOn')}</MenuItem>
-          </>
-        ) : (
-          <>
-            <Box
-              sx={{
-                display: 'flex',
-                alignItems: 'center',
-                px: 1,
-                py: 0.75,
-                borderBottom: 1,
-                borderColor: 'divider',
-              }}
-            >
-              <IconButton
-                size="small"
-                onClick={() => setMenuView('root')}
-                sx={{ p: 0.5, mr: 0.5, color: 'text.secondary' }}
-              >
-                <ArrowBackIcon fontSize="small" />
-              </IconButton>
-              <Typography variant="subtitle2" sx={{ fontWeight: 700, fontSize: '0.85rem' }}>
-                {t('messagingDesktopNotifications')}
-              </Typography>
-            </Box>
-
-            {notificationPermission === 'unsupported' ? (
-              <Typography
-                variant="caption"
-                sx={{ px: 2, py: 1.5, display: 'block', color: 'text.secondary' }}
-              >
-                {t('messagingNotificationsUnsupported')}
-              </Typography>
-            ) : notificationPermission === 'denied' ? (
-              <Box sx={{ px: 2, py: 1.5 }}>
-                <Typography
-                  variant="body2"
-                  sx={{ fontWeight: 600, color: 'error.main', fontSize: '0.825rem' }}
-                >
-                  {t('messagingNotificationsBlocked')}
-                </Typography>
-                <Typography
-                  variant="caption"
-                  sx={{ display: 'block', color: 'text.secondary', mt: 0.5, lineHeight: 1.35 }}
-                >
-                  {t('messagingNotificationsBlockedHint')}
-                </Typography>
-              </Box>
-            ) : (
-              <Box sx={{ py: 0.5 }}>
-                <Box
-                  onClick={() => void setDesktopNotificationsEnabled(!isNotificationsActive)}
-                  sx={{
-                    px: 2,
-                    py: 1,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 1.5,
-                    cursor: 'pointer',
-                    '&:hover': { bgcolor: 'action.hover' },
-                  }}
-                >
-                  <Typography variant="body2" sx={{ fontWeight: 500, fontSize: '0.85rem' }}>
-                    {t('messagingEnableNotifications')}
-                  </Typography>
-                  <Switch
-                    size="small"
-                    checked={isNotificationsActive}
-                    onChange={(e) => {
-                      e.stopPropagation();
-                      void setDesktopNotificationsEnabled(e.target.checked);
-                    }}
-                    onClick={(e) => e.stopPropagation()}
-                  />
-                </Box>
-
-                <Box
-                  onClick={() => {
-                    if (isNotificationsActive) {
-                      setDesktopNotificationsShowPreview(!notificationPrefs.showPreview);
-                    }
-                  }}
-                  sx={{
-                    px: 2,
-                    py: 1,
-                    display: 'flex',
-                    alignItems: 'flex-start',
-                    justifyContent: 'space-between',
-                    gap: 1.5,
-                    cursor: isNotificationsActive ? 'pointer' : 'default',
-                    opacity: isNotificationsActive ? 1 : 0.6,
-                    '&:hover': isNotificationsActive ? { bgcolor: 'action.hover' } : undefined,
-                  }}
-                >
-                  <Box sx={{ minWidth: 0 }}>
-                    <Typography variant="body2" sx={{ fontWeight: 500, fontSize: '0.85rem' }}>
-                      {t('messagingShowMessagePreview')}
-                    </Typography>
-                    <Typography
-                      variant="caption"
-                      sx={{ display: 'block', color: 'text.secondary', lineHeight: 1.3, mt: 0.25 }}
-                    >
-                      {t('messagingShowMessagePreviewHint')}
-                    </Typography>
-                  </Box>
-                  <Switch
-                    size="small"
-                    disabled={!isNotificationsActive}
-                    checked={notificationPrefs.showPreview}
-                    onChange={(e) => {
-                      e.stopPropagation();
-                      setDesktopNotificationsShowPreview(e.target.checked);
-                    }}
-                    onClick={(e) => e.stopPropagation()}
-                  />
-                </Box>
-              </Box>
-            )}
-          </>
-        )}
-      </Menu>
+      {optionsMenu}
     </Box>
   );
 };

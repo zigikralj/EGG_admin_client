@@ -261,6 +261,7 @@ export const ActivityAnalyticsPage: React.FC = () => {
                   onChange={handleTabChange}
                   variant="scrollable"
                   scrollButtons="auto"
+                  allowScrollButtonsMobile
                   sx={{
                     '& .MuiTab-root': {
                       textTransform: 'none',

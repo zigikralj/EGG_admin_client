@@ -14,6 +14,7 @@ import {
 } from '@mui/material';
 import { CloseIcon } from '../../icons';
 import { useLanguage } from '../../../context/LanguageContext';
+import { useIsMobile } from '../../../hooks/useIsMobile';
 
 export type ModalDimension = string | number | Record<string, string | number>;
 
@@ -60,6 +61,7 @@ export interface BaseModalProps {
   actions?: React.ReactNode;
   hideCloseButton?: boolean;
   disableBackdropClick?: boolean;
+  disableMobileFullScreen?: boolean;
   contentDividers?: boolean;
   contentSx?: SxProps<Theme>;
   actionsSx?: SxProps<Theme>;
@@ -86,6 +88,7 @@ export const BaseModal: React.FC<BaseModalProps> = ({
   actions,
   hideCloseButton = false,
   disableBackdropClick = false,
+  disableMobileFullScreen = false,
   contentDividers = true,
   contentSx,
   actionsSx,
@@ -94,6 +97,8 @@ export const BaseModal: React.FC<BaseModalProps> = ({
   dialogProps,
 }) => {
   const { t } = useLanguage();
+  const { isMobile } = useIsMobile();
+  const isFullScreenMobile = isMobile && !disableMobileFullScreen;
 
   const handleClose: DialogProps['onClose'] = (_event, reason) => {
     if (disableBackdropClick && reason === 'backdropClick') {
@@ -102,11 +107,15 @@ export const BaseModal: React.FC<BaseModalProps> = ({
     onClose();
   };
 
-  const resolvedMaxHeight: ModalDimension = maxHeight ?? {
-    xs: 'calc(100% - 32px)',
-    sm: 'calc(100% - 64px)',
-  };
-  const resolvedHeight: ModalDimension = height ?? (fullHeight ? resolvedMaxHeight : 'auto');
+  const resolvedMaxHeight: ModalDimension = isFullScreenMobile
+    ? '100dvh'
+    : (maxHeight ?? {
+        xs: 'calc(100% - 32px)',
+        sm: 'calc(100% - 64px)',
+      });
+  const resolvedHeight: ModalDimension = isFullScreenMobile
+    ? '100dvh'
+    : (height ?? (fullHeight ? resolvedMaxHeight : 'auto'));
 
   const hasCustomMaxWidth = !isMuiBreakpoint(maxWidth);
   const dialogMaxWidth: DialogProps['maxWidth'] = hasCustomMaxWidth ? false : maxWidth;
@@ -114,8 +123,12 @@ export const BaseModal: React.FC<BaseModalProps> = ({
   const defaultPaperSx: SxProps<Theme> = {
     height: resolvedHeight,
     maxHeight: resolvedMaxHeight,
-    ...(hasCustomMaxWidth ? { maxWidth: maxWidth as any } : {}),
-    ...(width !== undefined ? { width: width as any } : {}),
+    ...(isFullScreenMobile
+      ? { width: '100%', maxWidth: '100%', borderRadius: 0, m: 0 }
+      : {
+          ...(hasCustomMaxWidth ? { maxWidth: maxWidth as any } : {}),
+          ...(width !== undefined ? { width: width as any } : {}),
+        }),
     display: 'flex',
     flexDirection: 'column',
     ...paperSx,
@@ -130,6 +143,7 @@ export const BaseModal: React.FC<BaseModalProps> = ({
     <Dialog
       open={open}
       onClose={handleClose}
+      fullScreen={isFullScreenMobile}
       maxWidth={dialogMaxWidth}
       fullWidth={fullWidth}
       slotProps={{
@@ -144,8 +158,11 @@ export const BaseModal: React.FC<BaseModalProps> = ({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: 1.5,
-          pb: 1,
+          gap: { xs: 1, sm: 1.5 },
+          px: { xs: 1.75, sm: 3 },
+          py: { xs: 1.25, sm: 2 },
+          pb: { xs: 1, sm: 1 },
+          pt: isFullScreenMobile ? 'calc(10px + env(safe-area-inset-top, 0px))' : undefined,
           flexShrink: 0,
         }}
       >
@@ -196,6 +213,7 @@ export const BaseModal: React.FC<BaseModalProps> = ({
         dividers={contentDividers}
         sx={{
           pt: 2,
+          px: { xs: 1.75, sm: 3 },
           flex: 1,
           overflowY: 'auto',
           ...contentSx,
@@ -207,10 +225,13 @@ export const BaseModal: React.FC<BaseModalProps> = ({
       {actions && (
         <DialogActions
           sx={{
-            p: 2,
+            p: { xs: 1.5, sm: 2 },
+            pb: isFullScreenMobile ? 'calc(12px + env(safe-area-inset-bottom, 0px))' : { xs: 1.5, sm: 2 },
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: 1,
             flexShrink: 0,
             ...actionsSx,
           }}

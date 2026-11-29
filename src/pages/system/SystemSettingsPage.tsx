@@ -173,7 +173,7 @@ export const SystemSettingsPage: React.FC = () => {
         {/* Waste Disposal Service Configuration */}
         {showWasteSection && (
           <Card elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2.5 }}>
-            <CardContent sx={{ p: 3 }}>
+            <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2, mb: 1 }}>
                 <RecyclingIcon color="primary" />
                 <Typography variant="h6" sx={{ fontWeight: 700 }}>
@@ -201,7 +201,7 @@ export const SystemSettingsPage: React.FC = () => {
         {/* Activity Logging Configuration */}
         {showActivitySection && (
           <Card elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2.5 }}>
-            <CardContent sx={{ p: 3 }}>
+            <CardContent sx={{ p: { xs: 2, sm: 3 } }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.2, mb: 1 }}>
                 <AccessTimeIcon color="primary" />
                 <Typography variant="h6" sx={{ fontWeight: 700 }}>
@@ -260,7 +260,7 @@ export const SystemSettingsPage: React.FC = () => {
                   />
                 </Box>
 
-                <FormControl size="small" sx={{ minWidth: 220 }}>
+                <FormControl size="small" sx={{ minWidth: { xs: '100%', sm: 220 } }}>
                   <InputLabel id="system-retention-select-label">{t('activityLogsRetention')}</InputLabel>
                   <Select
                     labelId="system-retention-select-label"

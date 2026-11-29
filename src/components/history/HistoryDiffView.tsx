@@ -271,14 +271,15 @@ export const HistoryDiffView: React.FC<HistoryDiffViewProps> = ({
                 color: 'text.secondary',
                 fontFamily: 'monospace',
                 fontSize: '0.82rem',
-                minWidth: 120,
+                minWidth: { xs: 'auto', sm: 120 },
+                wordBreak: 'break-word',
               }}
             >
               {key}:
             </Typography>
 
             {isOldNew ? (
-              <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.8, flexWrap: 'wrap' }}>
+              <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.8, flexWrap: 'wrap', maxWidth: '100%', wordBreak: 'break-word' }}>
                 {hasOld && (
                   <Typography
                     component="span"

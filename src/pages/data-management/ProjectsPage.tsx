@@ -7,7 +7,6 @@ import {
   TableRow,
   TableCell,
   TableContainer,
-  TablePagination,
   TableSortLabel,
   TextField,
   Button,
@@ -18,6 +17,8 @@ import {
   Autocomplete,
   Tooltip,
   CircularProgress,
+  LinearProgress,
+  Paper,
 } from '@mui/material';
 
 
@@ -38,7 +39,9 @@ import { TableFilterSelector } from '../../components/common/TableFilterSelector
 import { DateRangeFilter } from '../../components/common/DateRangeFilter';
 import { TableSearchInput } from '../../components/common/TableSearchInput';
 import { TableQuickFilters, type QuickFilterItem } from '../../components/common/TableQuickFilters';
+import { ResponsiveDataView, MobileTablePagination } from '../../components/common/ResponsiveDataView';
 import { useTableView } from '../../hooks/useTableView';
+import { useIsMobile } from '../../hooks/useIsMobile';
 import {
   AddIcon,
   EditIcon,
@@ -89,6 +92,7 @@ interface ProjectNotesTableCellProps {
 
 const ProjectNotesTableCell: React.FC<ProjectNotesTableCellProps> = ({ project: p, onView, onEdit }) => {
   const { t } = useLanguage();
+  const { isTouchDevice } = useIsMobile();
   const [isTooltipOpen, setIsTooltipOpen] = useState(false);
 
   const hasNotes = Boolean(
@@ -111,6 +115,38 @@ const ProjectNotesTableCell: React.FC<ProjectNotesTableCellProps> = ({ project: 
 
   const displayText = p.notesPreview || (p.notes ? stripHtmlToText(p.notes) : '') || t('viewProjectNotes');
   const fullHtml = details?.notes || p.notes || null;
+
+  const notesCellTrigger = (
+    <Box
+      sx={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 0.75,
+        cursor: 'pointer',
+        color: 'primary.main',
+        fontWeight: 500,
+      }}
+      onClick={() => (onView ? onView(p) : onEdit(p))}
+    >
+      <NotesIcon fontSize="small" sx={{ flexShrink: 0 }} />
+      <Typography
+        variant="caption"
+        sx={{
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          whiteSpace: 'nowrap',
+          maxWidth: 160,
+          color: 'text.primary',
+        }}
+      >
+        {displayText}
+      </Typography>
+    </Box>
+  );
+
+  if (isTouchDevice) {
+    return notesCellTrigger;
+  }
 
   return (
     <Tooltip
@@ -141,31 +177,7 @@ const ProjectNotesTableCell: React.FC<ProjectNotesTableCellProps> = ({ project: 
       }
       arrow
     >
-      <Box
-        sx={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 0.75,
-          cursor: 'pointer',
-          color: 'primary.main',
-          fontWeight: 500,
-        }}
-        onClick={() => (onView ? onView(p) : onEdit(p))}
-      >
-        <NotesIcon fontSize="small" sx={{ flexShrink: 0 }} />
-        <Typography
-          variant="caption"
-          sx={{
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
-            maxWidth: 160,
-            color: 'text.primary',
-          }}
-        >
-          {displayText}
-        </Typography>
-      </Box>
+      {notesCellTrigger}
     </Tooltip>
   );
 };
@@ -658,229 +670,358 @@ const ProjectsPage: React.FC<Props> = ({
           </Box>
         </Box>
 
-        <TableContainer sx={{ flex: 1, overflowY: 'auto', overflowX: 'auto' }}>
-          <Table stickyHeader sx={{ width: '100%', minWidth: 650 }}>
-            <TableHead>
-              <TableRow>
-                {activeCols.includes('name') && (
-                  <TableCell>
-                    <TableSortLabel
-                      active={sortColumn === 'name'}
-                      direction={sortColumn === 'name' ? sortDirection : 'asc'}
-                      onClick={() => handleSort('name')}
-                    >
-                      {t('colProject')}
-                    </TableSortLabel>
-                  </TableCell>
-                )}
-                {activeCols.includes('client') && (
-                  <TableCell>
-                    <TableSortLabel
-                      active={sortColumn === 'client'}
-                      direction={sortColumn === 'client' ? sortDirection : 'asc'}
-                      onClick={() => handleSort('client')}
-                    >
-                      {t('colClient')}
-                    </TableSortLabel>
-                  </TableCell>
-                )}
-                {activeCols.includes('category') && (
-                  <TableCell>
-                    <TableSortLabel
-                      active={sortColumn === 'category'}
-                      direction={sortColumn === 'category' ? sortDirection : 'asc'}
-                      onClick={() => handleSort('category')}
-                    >
-                      {t('colService')}
-                    </TableSortLabel>
-                  </TableCell>
-                )}
-                {activeCols.includes('responsible') && (
-                  <TableCell>
-                    <TableSortLabel
-                      active={sortColumn === 'responsible'}
-                      direction={sortColumn === 'responsible' ? sortDirection : 'asc'}
-                      onClick={() => handleSort('responsible')}
-                    >
-                      {t('colResponsible')}
-                    </TableSortLabel>
-                  </TableCell>
-                )}
-                {activeCols.includes('progress') && (
-                  <TableCell>
-                    <TableSortLabel
-                      active={sortColumn === 'progress'}
-                      direction={sortColumn === 'progress' ? sortDirection : 'asc'}
-                      onClick={() => handleSort('progress')}
-                    >
-                      {t('progress')}
-                    </TableSortLabel>
-                  </TableCell>
-                )}
-                {activeCols.includes('start') && (
-                  <TableCell>
-                    <TableSortLabel
-                      active={sortColumn === 'start'}
-                      direction={sortColumn === 'start' ? sortDirection : 'asc'}
-                      onClick={() => handleSort('start')}
-                    >
-                      {t('start')}
-                    </TableSortLabel>
-                  </TableCell>
-                )}
-                {activeCols.includes('deadline') && (
-                  <TableCell>
-                    <TableSortLabel
-                      active={sortColumn === 'deadline'}
-                      direction={sortColumn === 'deadline' ? sortDirection : 'asc'}
-                      onClick={() => handleSort('deadline')}
-                    >
-                      {t('deadline')}
-                    </TableSortLabel>
-                  </TableCell>
-                )}
-                {activeCols.includes('status') && (
-                  <TableCell>
-                    <TableSortLabel
-                      active={sortColumn === 'status'}
-                      direction={sortColumn === 'status' ? sortDirection : 'asc'}
-                      onClick={() => handleSort('status')}
-                    >
-                      {t('colDeadlineStatus')}
-                    </TableSortLabel>
-                  </TableCell>
-                )}
-                {activeCols.includes('notes') && (
-                  <TableCell>{t('lblProjectNotes')}</TableCell>
-                )}
-                <TableCell align="right">{t('colActions')}</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {projects.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={activeCols.length + 1} align="center" sx={{ py: 3, color: 'text.secondary' }}>
-                    {t('emptyProjects')}
-                  </TableCell>
-                </TableRow>
-              ) : (
-                projects.map((p) => {
-                  const stale = isStale(p.start, p.done);
-                  const editable = canEditProject(p);
-                  const deletable = canDeleteProject(p);
+        <ResponsiveDataView
+          items={projects}
+          keyExtractor={(p) => p.id}
+          isEmpty={projects.length === 0}
+          emptyMessage={t('emptyProjects')}
+          renderMobileCard={(p) => {
+            const stale = isStale(p.start, p.done);
+            const late = isLate(p.deadline, p.done);
+            const editable = canEditProject(p);
+            const deletable = canDeleteProject(p);
+            const hasNotes = Boolean(
+              (p.notesPreview && p.notesPreview.trim().length > 0) ||
+              (p.notes && stripHtmlToText(p.notes).length > 0)
+            );
+            const notesText = p.notesPreview || (p.notes ? stripHtmlToText(p.notes) : '');
 
-                  return (
-                    <TableRow key={p.id} hover>
-                      {activeCols.includes('name') && (
-                        <TableCell>
-                          <Typography
-                            variant="subtitle2"
-                            onClick={() => (onView ? onView(p) : onEdit(p))}
-                            sx={{
-                              fontWeight: 700,
-                              cursor: 'pointer',
-                              color: 'text.primary',
-                              transition: 'color 0.15s ease',
-                              '&:hover': {
-                                color: 'primary.main',
-                                textDecoration: 'underline',
-                              },
-                            }}
-                          >
-                            {p.name}
-                          </Typography>
-                        </TableCell>
-                      )}
-                      {activeCols.includes('client') && (
-                        <TableCell>{p.clientName || '—'}</TableCell>
-                      )}
-                      {activeCols.includes('category') && (
-                        <TableCell>{p.serviceName || getServiceLabel(p.type)}</TableCell>
-                      )}
-                      {activeCols.includes('responsible') && (
-                        <TableCell>{p.responsible || '—'}</TableCell>
-                      )}
-                      {activeCols.includes('progress') && (
-                        <TableCell>{p.progress}%</TableCell>
-                      )}
-                      {activeCols.includes('start') && (
-                        <TableCell>{fmtDate(p.start)}</TableCell>
-                      )}
-                      {activeCols.includes('deadline') && (
-                        <TableCell>
-                          <Typography
-                            variant="body2"
-                            component="span"
-                            sx={{
-                              fontWeight: isLate(p.deadline, p.done) ? 700 : 'normal',
-                              color: isLate(p.deadline, p.done) ? 'error.main' : 'inherit',
-                            }}
-                          >
-                            {fmtDate(p.deadline)}
-                          </Typography>
-                        </TableCell>
-                      )}
-                      {activeCols.includes('status') && (
-                        <TableCell>
-                          {p.done ? (
-                            <Chip label={t('statDone')} size="small" color="info" />
-                          ) : isLate(p.deadline, p.done) ? (
-                            <Chip label={t('statOverdueUrgent')} size="small" color="error" />
-                          ) : stale ? (
-                            <Chip label={t('staleFlag')} size="small" color="warning" />
-                          ) : (
-                            <Chip label={t('statInCreation')} size="small" color="success" variant="outlined" />
-                          )}
-                        </TableCell>
-                      )}
-                      {activeCols.includes('notes') && (
-                        <TableCell sx={{ maxWidth: 220 }}>
-                          <ProjectNotesTableCell project={p} onView={onView} onEdit={onEdit} />
-                        </TableCell>
-                      )}
-                      <TableCell align="right">
-                        <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5 }}>
-                          {canViewHistory && (
-                            <Tooltip title={t('historyModalTitle')}>
-                              <IconButton
-                                size="small"
-                                color="secondary"
-                                onClick={() => setHistoryModalState({ open: true, project: p })}
-                              >
-                                <HistoryIcon fontSize="small" />
-                              </IconButton>
-                            </Tooltip>
-                          )}
-                          <Tooltip title={t('btnView')}>
-                            <IconButton size="small" color="primary" onClick={() => (onView ? onView(p) : onEdit(p))}>
-                              <VisibilityIcon fontSize="small" />
-                            </IconButton>
-                          </Tooltip>
-                          {editable && (
-                            <Tooltip title={t('btnEdit')}>
-                              <IconButton size="small" color="info" onClick={() => onEdit(p)}>
-                                <EditIcon fontSize="small" />
-                              </IconButton>
-                            </Tooltip>
-                          )}
-                          {deletable && (
-                            <Tooltip title={t('btnDelete')}>
-                              <IconButton size="small" color="error" onClick={() => onDelete(p.id)}>
-                                <DeleteIcon fontSize="small" />
-                              </IconButton>
-                            </Tooltip>
-                          )}
-                        </Box>
+            return (
+              <Paper
+                variant="outlined"
+                onClick={() => (onView ? onView(p) : onEdit(p))}
+                sx={{
+                  p: 1.5,
+                  borderRadius: 2,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 1,
+                }}
+              >
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
+                  <Box sx={{ minWidth: 0, flex: 1 }}>
+                    {p.clientName && (
+                      <Typography variant="caption" color="primary.main" sx={{ fontWeight: 700, display: 'block' }}>
+                        {p.clientName}
+                      </Typography>
+                    )}
+                    <Typography variant="subtitle2" sx={{ fontWeight: 700, wordBreak: 'break-word' }}>
+                      {p.name}
+                    </Typography>
+                  </Box>
+                  {p.done ? (
+                    <Chip label={t('statDone')} size="small" color="info" />
+                  ) : late ? (
+                    <Chip label={t('statOverdueUrgent')} size="small" color="error" />
+                  ) : stale ? (
+                    <Chip label={t('staleFlag')} size="small" color="warning" />
+                  ) : (
+                    <Chip label={t('statInCreation')} size="small" color="success" variant="outlined" />
+                  )}
+                </Box>
+
+                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.75, alignItems: 'center' }}>
+                  <Chip label={p.serviceName || getServiceLabel(p.type)} size="small" variant="outlined" color="primary" />
+                  {p.responsible && (
+                    <Typography variant="caption" color="text.secondary">
+                      {t('colResponsible')}: <strong>{p.responsible}</strong>
+                    </Typography>
+                  )}
+                </Box>
+
+                <Box>
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 0.25 }}>
+                    <Typography variant="caption" color="text.secondary">
+                      {t('progress')}
+                    </Typography>
+                    <Typography variant="caption" sx={{ fontWeight: 700 }}>
+                      {p.progress}%
+                    </Typography>
+                  </Box>
+                  <LinearProgress
+                    variant="determinate"
+                    value={p.progress}
+                    color={p.done ? 'info' : late ? 'error' : 'primary'}
+                    sx={{ height: 6, borderRadius: 3 }}
+                  />
+                </Box>
+
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'text.secondary' }}>
+                  <span>{t('start')}: {fmtDate(p.start)}</span>
+                  <span style={{ color: late ? '#d32f2f' : undefined, fontWeight: late ? 700 : undefined }}>
+                    {t('deadline')}: {fmtDate(p.deadline)}
+                  </span>
+                </Box>
+
+                {hasNotes && notesText && (
+                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75, color: 'text.secondary' }}>
+                    <NotesIcon sx={{ fontSize: 16, color: 'primary.main', flexShrink: 0 }} />
+                    <Typography variant="caption" noWrap>
+                      {notesText}
+                    </Typography>
+                  </Box>
+                )}
+
+                <Box
+                  onClick={(e) => e.stopPropagation()}
+                  sx={{
+                    display: 'flex',
+                    justifyContent: 'flex-end',
+                    gap: 0.5,
+                    pt: 0.75,
+                    borderTop: '1px solid',
+                    borderColor: 'divider',
+                  }}
+                >
+                  {canViewHistory && (
+                    <IconButton size="small" color="secondary" onClick={() => setHistoryModalState({ open: true, project: p })}>
+                      <HistoryIcon fontSize="small" />
+                    </IconButton>
+                  )}
+                  <IconButton size="small" color="primary" onClick={() => (onView ? onView(p) : onEdit(p))}>
+                    <VisibilityIcon fontSize="small" />
+                  </IconButton>
+                  {editable && (
+                    <IconButton size="small" color="info" onClick={() => onEdit(p)}>
+                      <EditIcon fontSize="small" />
+                    </IconButton>
+                  )}
+                  {deletable && (
+                    <IconButton size="small" color="error" onClick={() => onDelete(p.id)}>
+                      <DeleteIcon fontSize="small" />
+                    </IconButton>
+                  )}
+                </Box>
+              </Paper>
+            );
+          }}
+          desktopTable={
+            <TableContainer sx={{ flex: 1, overflowY: 'auto', overflowX: 'auto' }}>
+              <Table stickyHeader sx={{ width: '100%', minWidth: 650 }}>
+                <TableHead>
+                  <TableRow>
+                    {activeCols.includes('name') && (
+                      <TableCell>
+                        <TableSortLabel
+                          active={sortColumn === 'name'}
+                          direction={sortColumn === 'name' ? sortDirection : 'asc'}
+                          onClick={() => handleSort('name')}
+                        >
+                          {t('colProject')}
+                        </TableSortLabel>
+                      </TableCell>
+                    )}
+                    {activeCols.includes('client') && (
+                      <TableCell>
+                        <TableSortLabel
+                          active={sortColumn === 'client'}
+                          direction={sortColumn === 'client' ? sortDirection : 'asc'}
+                          onClick={() => handleSort('client')}
+                        >
+                          {t('colClient')}
+                        </TableSortLabel>
+                      </TableCell>
+                    )}
+                    {activeCols.includes('category') && (
+                      <TableCell>
+                        <TableSortLabel
+                          active={sortColumn === 'category'}
+                          direction={sortColumn === 'category' ? sortDirection : 'asc'}
+                          onClick={() => handleSort('category')}
+                        >
+                          {t('colService')}
+                        </TableSortLabel>
+                      </TableCell>
+                    )}
+                    {activeCols.includes('responsible') && (
+                      <TableCell>
+                        <TableSortLabel
+                          active={sortColumn === 'responsible'}
+                          direction={sortColumn === 'responsible' ? sortDirection : 'asc'}
+                          onClick={() => handleSort('responsible')}
+                        >
+                          {t('colResponsible')}
+                        </TableSortLabel>
+                      </TableCell>
+                    )}
+                    {activeCols.includes('progress') && (
+                      <TableCell>
+                        <TableSortLabel
+                          active={sortColumn === 'progress'}
+                          direction={sortColumn === 'progress' ? sortDirection : 'asc'}
+                          onClick={() => handleSort('progress')}
+                        >
+                          {t('progress')}
+                        </TableSortLabel>
+                      </TableCell>
+                    )}
+                    {activeCols.includes('start') && (
+                      <TableCell>
+                        <TableSortLabel
+                          active={sortColumn === 'start'}
+                          direction={sortColumn === 'start' ? sortDirection : 'asc'}
+                          onClick={() => handleSort('start')}
+                        >
+                          {t('start')}
+                        </TableSortLabel>
+                      </TableCell>
+                    )}
+                    {activeCols.includes('deadline') && (
+                      <TableCell>
+                        <TableSortLabel
+                          active={sortColumn === 'deadline'}
+                          direction={sortColumn === 'deadline' ? sortDirection : 'asc'}
+                          onClick={() => handleSort('deadline')}
+                        >
+                          {t('deadline')}
+                        </TableSortLabel>
+                      </TableCell>
+                    )}
+                    {activeCols.includes('status') && (
+                      <TableCell>
+                        <TableSortLabel
+                          active={sortColumn === 'status'}
+                          direction={sortColumn === 'status' ? sortDirection : 'asc'}
+                          onClick={() => handleSort('status')}
+                        >
+                          {t('colDeadlineStatus')}
+                        </TableSortLabel>
+                      </TableCell>
+                    )}
+                    {activeCols.includes('notes') && (
+                      <TableCell>{t('lblProjectNotes')}</TableCell>
+                    )}
+                    <TableCell align="right">{t('colActions')}</TableCell>
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {projects.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={activeCols.length + 1} align="center" sx={{ py: 3, color: 'text.secondary' }}>
+                        {t('emptyProjects')}
                       </TableCell>
                     </TableRow>
-                  );
-                })
-              )}
-            </TableBody>
-          </Table>
-        </TableContainer>
+                  ) : (
+                    projects.map((p) => {
+                      const stale = isStale(p.start, p.done);
+                      const editable = canEditProject(p);
+                      const deletable = canDeleteProject(p);
 
-        <TablePagination
+                      return (
+                        <TableRow key={p.id} hover>
+                          {activeCols.includes('name') && (
+                            <TableCell>
+                              <Typography
+                                variant="subtitle2"
+                                onClick={() => (onView ? onView(p) : onEdit(p))}
+                                sx={{
+                                  fontWeight: 700,
+                                  cursor: 'pointer',
+                                  color: 'text.primary',
+                                  transition: 'color 0.15s ease',
+                                  '&:hover': {
+                                    color: 'primary.main',
+                                    textDecoration: 'underline',
+                                  },
+                                }}
+                              >
+                                {p.name}
+                              </Typography>
+                            </TableCell>
+                          )}
+                          {activeCols.includes('client') && (
+                            <TableCell>{p.clientName || '—'}</TableCell>
+                          )}
+                          {activeCols.includes('category') && (
+                            <TableCell>{p.serviceName || getServiceLabel(p.type)}</TableCell>
+                          )}
+                          {activeCols.includes('responsible') && (
+                            <TableCell>{p.responsible || '—'}</TableCell>
+                          )}
+                          {activeCols.includes('progress') && (
+                            <TableCell>{p.progress}%</TableCell>
+                          )}
+                          {activeCols.includes('start') && (
+                            <TableCell>{fmtDate(p.start)}</TableCell>
+                          )}
+                          {activeCols.includes('deadline') && (
+                            <TableCell>
+                              <Typography
+                                variant="body2"
+                                component="span"
+                                sx={{
+                                  fontWeight: isLate(p.deadline, p.done) ? 700 : 'normal',
+                                  color: isLate(p.deadline, p.done) ? 'error.main' : 'inherit',
+                                }}
+                              >
+                                {fmtDate(p.deadline)}
+                              </Typography>
+                            </TableCell>
+                          )}
+                          {activeCols.includes('status') && (
+                            <TableCell>
+                              {p.done ? (
+                                <Chip label={t('statDone')} size="small" color="info" />
+                              ) : isLate(p.deadline, p.done) ? (
+                                <Chip label={t('statOverdueUrgent')} size="small" color="error" />
+                              ) : stale ? (
+                                <Chip label={t('staleFlag')} size="small" color="warning" />
+                              ) : (
+                                <Chip label={t('statInCreation')} size="small" color="success" variant="outlined" />
+                              )}
+                            </TableCell>
+                          )}
+                          {activeCols.includes('notes') && (
+                            <TableCell sx={{ maxWidth: 220 }}>
+                              <ProjectNotesTableCell project={p} onView={onView} onEdit={onEdit} />
+                            </TableCell>
+                          )}
+                          <TableCell align="right">
+                            <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 0.5 }}>
+                              {canViewHistory && (
+                                <Tooltip title={t('historyModalTitle')}>
+                                  <IconButton
+                                    size="small"
+                                    color="secondary"
+                                    onClick={() => setHistoryModalState({ open: true, project: p })}
+                                  >
+                                    <HistoryIcon fontSize="small" />
+                                  </IconButton>
+                                </Tooltip>
+                              )}
+                              <Tooltip title={t('btnView')}>
+                                <IconButton size="small" color="primary" onClick={() => (onView ? onView(p) : onEdit(p))}>
+                                  <VisibilityIcon fontSize="small" />
+                                </IconButton>
+                              </Tooltip>
+                              {editable && (
+                                <Tooltip title={t('btnEdit')}>
+                                  <IconButton size="small" color="info" onClick={() => onEdit(p)}>
+                                    <EditIcon fontSize="small" />
+                                  </IconButton>
+                                </Tooltip>
+                              )}
+                              {deletable && (
+                                <Tooltip title={t('btnDelete')}>
+                                  <IconButton size="small" color="error" onClick={() => onDelete(p.id)}>
+                                    <DeleteIcon fontSize="small" />
+                                  </IconButton>
+                                </Tooltip>
+                              )}
+                            </Box>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })
+                  )}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          }
+        />
+
+        <MobileTablePagination
           rowsPerPageOptions={activeRowsPerPageOptions}
           component="div"
           count={totalProjects}
@@ -888,7 +1029,6 @@ const ProjectsPage: React.FC<Props> = ({
           page={page}
           onPageChange={handleChangePage}
           onRowsPerPageChange={handleChangeRowsPerPage}
-          sx={{ borderTop: 1, borderColor: 'divider' }}
         />
       </Card>
 

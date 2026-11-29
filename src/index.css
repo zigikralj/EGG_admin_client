@@ -18,6 +18,9 @@
   --danger-soft: #F5E1DC;
   --sidebar-width: 240px;
   --header-height: 64px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --mobile-bottom-nav-height: 64px;
 }
 
 [data-theme='dark'] {
@@ -815,10 +818,27 @@ html, body {
 }
 
 @media (max-width: 600px) {
-  .MuiDialog-paper {
+  .MuiDialog-paper:not(.MuiDialog-paperFullScreen) {
     margin: 12px !important;
     width: calc(100% - 24px) !important;
     max-width: 100% !important;
+  }
+}
+
+.hide-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 599.95px) {
+  .MuiInputBase-input,
+  .MuiSelect-select,
+  .ProseMirror {
+    font-size: 16px !important;
   }
 }
 

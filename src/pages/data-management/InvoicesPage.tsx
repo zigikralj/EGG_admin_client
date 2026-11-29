@@ -7,7 +7,6 @@ import {
   TableRow,
   TableCell,
   TableContainer,
-  TablePagination,
   TableSortLabel,
   TextField,
   Button,
@@ -22,6 +21,7 @@ import {
   Autocomplete,
   Tooltip,
   Collapse,
+  Paper,
 } from '@mui/material';
 
 import type { Invoice, TableViewProps } from '../../types';
@@ -33,6 +33,7 @@ import { TableFilterSelector } from '../../components/common/TableFilterSelector
 import { DateRangeFilter } from '../../components/common/DateRangeFilter';
 import { TableSearchInput } from '../../components/common/TableSearchInput';
 import { TableQuickFilters } from '../../components/common/TableQuickFilters';
+import { ResponsiveDataView, MobileTablePagination } from '../../components/common/ResponsiveDataView';
 import { ErrorDialog } from '../../components/common/dialogs/ErrorDialog';
 import { enhanceInvoicesWithLinks } from '../../utils/invoiceUtils';
 import { InvoiceRowDetail } from '../../components/invoice/InvoiceRowDetail';
@@ -632,8 +633,154 @@ const InvoicesPage: React.FC<Props> = ({
 
       {/* INVOICES TABLE */}
       <Card sx={{ borderRadius: 3, overflow: 'hidden', boxShadow: 2 }}>
-        <TableContainer>
-          <Table sx={{ minWidth: 650 }}>
+        <ResponsiveDataView
+          items={displayedInvoices}
+          keyExtractor={(inv) => inv.id}
+          isEmpty={displayedInvoices.length === 0}
+          emptyMessage={t('emptyInvoices')}
+          renderMobileCard={(inv) => {
+            const isExpanded = !!expandedRows[inv.id];
+            const itemsCount = inv.items ? inv.items.length : 0;
+            const isOverdue =
+              !isInvoicePaid(inv.status) &&
+              inv.dueDate &&
+              new Date(inv.dueDate) < new Date(new Date().toDateString());
+            const isPaid = isInvoicePaid(inv.status);
+            const hasLinks = Boolean(inv.parentInvoice || (inv.childInvoices && inv.childInvoices.length > 0));
+            const uniqueLinks: Invoice[] = [];
+            if (inv.parentInvoice) uniqueLinks.push(inv.parentInvoice);
+            if (inv.childInvoices?.length) {
+              inv.childInvoices.forEach((child) => {
+                if (!uniqueLinks.some((existing) => existing.id === child.id)) uniqueLinks.push(child);
+              });
+            }
+
+            return (
+              <Paper
+                variant="outlined"
+                sx={{
+                  p: 1.5,
+                  borderRadius: 2,
+                  bgcolor: isOverdue ? 'rgba(211, 47, 47, 0.04)' : 'background.paper',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 1,
+                }}
+              >
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
+                  <Box sx={{ minWidth: 0, flex: 1 }}>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'primary.main', wordBreak: 'break-word' }}>
+                      {inv.invoiceNumber}
+                    </Typography>
+                    <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                      {inv.clientName || inv.client?.name || '-'}
+                    </Typography>
+                    {(inv.projectName || inv.project?.name) && (
+                      <Typography variant="caption" color="text.secondary">
+                        {inv.projectName || inv.project?.name}
+                      </Typography>
+                    )}
+                  </Box>
+                  <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 0.5 }}>
+                    <Chip
+                      label={getStatusLabel(inv.status)}
+                      size="small"
+                      color={getStatusChipColor(inv.status)}
+                      sx={{ fontWeight: 600 }}
+                    />
+                    {getInvoiceTypeChip(inv.invoiceType)}
+                  </Box>
+                </Box>
+
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'primary.main' }}>
+                    {formatAmount(inv.totalAmount, inv.currency)}
+                  </Typography>
+                  <Typography variant="caption" sx={{ color: isOverdue ? 'error.main' : 'text.secondary', fontWeight: isOverdue ? 700 : 400 }}>
+                    {t('colDueDate')}: {inv.dueDate || '-'}
+                  </Typography>
+                </Box>
+
+                {uniqueLinks.length > 0 && (
+                  <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
+                    {uniqueLinks.map((linked) => (
+                      <Chip
+                        key={linked.id}
+                        icon={<LinkIcon sx={{ fontSize: 13 }} />}
+                        size="small"
+                        variant="outlined"
+                        color={getLinkedInvoiceChipColor(linked.invoiceType)}
+                        label={`${getLinkedInvoiceLabel(linked)}: ${linked.invoiceNumber || ''}`}
+                        onClick={() => linked.invoiceNumber && setSearch(linked.invoiceNumber)}
+                        sx={{ height: 20, fontSize: '0.675rem', fontWeight: 600 }}
+                      />
+                    ))}
+                  </Box>
+                )}
+
+                <Box
+                  sx={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    pt: 0.75,
+                    borderTop: '1px solid',
+                    borderColor: 'divider',
+                  }}
+                >
+                  <Button
+                    size="small"
+                    onClick={() => toggleRowExpanded(inv.id)}
+                    startIcon={isExpanded ? <KeyboardArrowUpIcon /> : <KeyboardArrowDownIcon />}
+                    sx={{ textTransform: 'none', fontSize: '0.75rem', px: 0.75 }}
+                  >
+                    {itemsCount > 0 ? `${itemsCount} ${t('colItemsCount').toLowerCase()}` : t('invoiceItemsSection')}
+                  </Button>
+                  {hasAnyRowAction && (
+                    <Box sx={{ display: 'flex', gap: 0.5 }}>
+                      {canEdit && !isPaid && (
+                        <IconButton size="small" color="success" onClick={() => handleMarkAsPaid(inv)}>
+                          <CheckCircleIcon fontSize="small" />
+                        </IconButton>
+                      )}
+                      {canViewHistory && (
+                        <IconButton size="small" color="secondary" onClick={() => setHistoryModalState({ open: true, invoice: inv })}>
+                          <HistoryIcon fontSize="small" />
+                        </IconButton>
+                      )}
+                      {canEdit && (
+                        <IconButton size="small" color="primary" onClick={() => handleOpenEdit(inv)}>
+                          <EditIcon fontSize="small" />
+                        </IconButton>
+                      )}
+                      {canDelete && (
+                        <IconButton size="small" color="error" onClick={() => onDeleteInvoice(inv.id)}>
+                          <DeleteIcon fontSize="small" />
+                        </IconButton>
+                      )}
+                    </Box>
+                  )}
+                </Box>
+
+                <Collapse in={isExpanded} timeout="auto" unmountOnExit>
+                  <Box sx={{ pt: 1 }}>
+                    <InvoiceRowDetail
+                      invoice={inv}
+                      hasLinks={hasLinks}
+                      onSearchInvoice={(invoiceNumber) => setSearch(invoiceNumber)}
+                      getStatusLabel={getStatusLabel}
+                      getStatusChipColor={getStatusChipColor}
+                      getInvoiceTypeChip={getInvoiceTypeChip}
+                      formatAmount={formatAmount}
+                    />
+                  </Box>
+                </Collapse>
+              </Paper>
+            );
+          }}
+          desktopTable={
+            <TableContainer>
+              <Table sx={{ minWidth: 650 }}>
             <TableHead sx={{ bgcolor: 'action.hover' }}>
               <TableRow>
                 <TableCell sx={{ width: 48 }} />
@@ -1018,8 +1165,10 @@ const InvoicesPage: React.FC<Props> = ({
             </TableBody>
           </Table>
         </TableContainer>
+          }
+        />
 
-        <TablePagination
+        <MobileTablePagination
           rowsPerPageOptions={activeRowsPerPageOptions}
           component="div"
           count={totalInvoices}

@@ -20,7 +20,6 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  TablePagination,
   TableSortLabel,
   FormControl,
   InputLabel,
@@ -30,7 +29,9 @@ import {
 import { LineChart } from '@mui/x-charts/LineChart';
 import { INTL_LOCALE_MAP } from '../../constants';
 import { useLanguage } from '../../context/LanguageContext';
+import { useIsMobile } from '../../hooks/useIsMobile';
 import { useWasteStatisticsQuery, useWasteDisposalClientsQuery } from '../../queries';
+import { MobileTablePagination } from '../common/ResponsiveDataView';
 import { TableSearchInput } from '../common/TableSearchInput';
 import {
   HandymanIcon,
@@ -79,6 +80,7 @@ interface Props {
 
 export const WasteDisposalStatistics: React.FC<Props> = ({ title }) => {
   const { t, language } = useLanguage();
+  const { isMobile } = useIsMobile();
 
   const [selectedWasteYear, setSelectedWasteYear] = useState<number | null>(null);
   const [selectedWasteMonthIndex, setSelectedWasteMonthIndex] = useState<number | null>(null);
@@ -809,7 +811,7 @@ export const WasteDisposalStatistics: React.FC<Props> = ({ title }) => {
         {/* 3. YEAR-OVER-YEAR MONTHLY WASTE COMPARISON */}
         <Grid size={{ xs: 12 }}>
           <Card variant="outlined" sx={{ borderRadius: 2.5, width: '100%', display: 'flex', flexDirection: 'column' }}>
-            <CardContent sx={{ p: 2.5, flex: 1, display: 'flex', flexDirection: 'column' }}>
+            <CardContent sx={{ p: { xs: 1.5, sm: 2.5 }, flex: 1, display: 'flex', flexDirection: 'column' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2, flexWrap: 'wrap', gap: 1 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                   <ShowChartIcon fontSize="small" sx={{ color: 'primary.main' }} />
@@ -856,7 +858,7 @@ export const WasteDisposalStatistics: React.FC<Props> = ({ title }) => {
                   <Typography variant="body2">{t('emptyProvidedServices')}</Typography>
                 </Box>
               ) : (
-                <Box sx={{ width: '100%', height: 340 }}>
+                <Box sx={{ width: '100%', height: { xs: 280, sm: 340 } }}>
                   <LineChart
                     xAxis={[{ scaleType: 'point', data: fullYearMonthLabels }]}
                     yAxis={[
@@ -865,8 +867,12 @@ export const WasteDisposalStatistics: React.FC<Props> = ({ title }) => {
                       },
                     ]}
                     series={wasteComparisonSeries}
-                    height={340}
-                    margin={{ top: 20, bottom: 30, left: 50, right: 30 }}
+                    height={isMobile ? 280 : 340}
+                    margin={
+                      isMobile
+                        ? { top: 16, bottom: 28, left: 38, right: 14 }
+                        : { top: 20, bottom: 30, left: 50, right: 30 }
+                    }
                   />
                 </Box>
               )}
@@ -877,7 +883,7 @@ export const WasteDisposalStatistics: React.FC<Props> = ({ title }) => {
         {/* 5. ALL CLIENTS WITH DELIVERED SERVICES (PAGINATED, SORTABLE, FILTERABLE) */}
         <Grid size={{ xs: 12 }}>
           <Card variant="outlined" sx={{ borderRadius: 2.5, width: '100%', display: 'flex', flexDirection: 'column' }}>
-            <CardContent sx={{ p: 2.5, flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <CardContent sx={{ p: { xs: 1.5, sm: 2.5 }, flex: 1, display: 'flex', flexDirection: 'column', gap: 2 }}>
               {/* HEADER WITH FILTERS AND SORTING */}
               <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1.5 }}>
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -897,7 +903,7 @@ export const WasteDisposalStatistics: React.FC<Props> = ({ title }) => {
                   )}
                 </Box>
 
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flexWrap: 'wrap' }}>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, flexWrap: 'wrap', width: { xs: '100%', sm: 'auto' } }}>
                   {/* Search input */}
                   <TableSearchInput
                     value={clientsSearch}
@@ -910,7 +916,7 @@ export const WasteDisposalStatistics: React.FC<Props> = ({ title }) => {
                   />
 
                   {/* Year filter */}
-                  <FormControl size="small" sx={{ minWidth: 120 }}>
+                  <FormControl size="small" sx={{ minWidth: { xs: 0, sm: 120 }, flex: { xs: 1, sm: '0 0 auto' } }}>
                     <InputLabel id="clients-year-filter-label">{t('lblSelectYear')}</InputLabel>
                     <Select
                       labelId="clients-year-filter-label"
@@ -1062,7 +1068,7 @@ export const WasteDisposalStatistics: React.FC<Props> = ({ title }) => {
                     )}
                   </TableBody>
                 </Table>
-                <TablePagination
+                <MobileTablePagination
                   component="div"
                   count={clientsData?.total ?? 0}
                   page={clientsPage}

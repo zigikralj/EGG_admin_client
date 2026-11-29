@@ -771,6 +771,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
                 onChange={(_, val) => setActiveTab(val)}
                 variant="scrollable"
                 scrollButtons="auto"
+                allowScrollButtonsMobile
                 sx={{
                   minHeight: 40,
                   '& .MuiTabs-indicator': {

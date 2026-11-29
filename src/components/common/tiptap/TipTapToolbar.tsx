@@ -68,15 +68,20 @@ export const TipTapToolbar: React.FC<TipTapToolbarProps> = ({
 
   return (
     <Box
+      className="hide-scrollbar"
       sx={{
         display: 'flex',
-        flexWrap: 'wrap',
+        flexWrap: { xs: 'nowrap', sm: 'wrap' },
+        overflowX: { xs: 'auto', sm: 'visible' },
         alignItems: 'center',
         gap: 0.5,
         p: 0.75,
         borderBottom: '1px solid',
         borderColor: 'divider',
         bgcolor: 'action.hover',
+        '& > *': {
+          flexShrink: 0,
+        },
       }}
     >
       {/* History & Diff Button */}

@@ -785,8 +785,10 @@ export const ApproachingInvoicesPanel: React.FC<Props> = ({
                 onClick={() => handleOpenView(inv)}
                 sx={{
                   display: 'flex',
-                  alignItems: 'center',
+                  flexDirection: { xs: 'column', sm: 'row' },
+                  alignItems: { xs: 'stretch', sm: 'center' },
                   justifyContent: 'space-between',
+                  gap: { xs: 1, sm: 0 },
                   p: 1.25,
                   px: 1.5,
                   bgcolor: cardBgColor,
@@ -905,8 +907,12 @@ export const ApproachingInvoicesPanel: React.FC<Props> = ({
                   sx={{
                     display: 'flex',
                     alignItems: 'center',
+                    justifyContent: { xs: 'flex-end', sm: 'flex-start' },
                     gap: 0.5,
-                    ml: 1,
+                    ml: { xs: 0, sm: 1 },
+                    pt: { xs: 0.75, sm: 0 },
+                    borderTop: { xs: '1px solid', sm: 'none' },
+                    borderColor: 'divider',
                     flexShrink: 0,
                   }}
                   onClick={(e) => e.stopPropagation()}

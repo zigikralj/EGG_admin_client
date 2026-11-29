@@ -53,6 +53,8 @@ interface MessagingWindowProps {
   title?: string;
   onClose: () => void;
   onToggleMinimize: () => void;
+  fullScreenMobile?: boolean;
+  onMobileBack?: () => void;
 }
 
 export const MessagingWindow: React.FC<MessagingWindowProps> = ({
@@ -61,6 +63,8 @@ export const MessagingWindow: React.FC<MessagingWindowProps> = ({
   title,
   onClose,
   onToggleMinimize,
+  fullScreenMobile = false,
+  onMobileBack,
 }) => {
   const { currentUser, hasPermission } = useAuth();
   const canDeleteMessages = hasPermission('messaging', 'delete');
@@ -392,39 +396,44 @@ export const MessagingWindow: React.FC<MessagingWindowProps> = ({
 
   return (
     <Paper
-      elevation={8}
+      elevation={fullScreenMobile ? 0 : 8}
       sx={{
-        width: minimized ? 210 : 320,
-        height: minimized ? 44 : 420,
+        width: fullScreenMobile ? '100%' : minimized ? 210 : 320,
+        height: fullScreenMobile ? '100%' : minimized ? 44 : 420,
         display: 'flex',
         flexDirection: 'column',
-        borderRadius: '12px 12px 0 0',
+        borderRadius: fullScreenMobile ? 0 : '12px 12px 0 0',
         overflow: 'hidden',
-        transition: 'width 0.28s cubic-bezier(0.4, 0, 0.2, 1), height 0.28s cubic-bezier(0.4, 0, 0.2, 1)',
-        border: 2,
+        transition: fullScreenMobile
+          ? 'none'
+          : 'width 0.28s cubic-bezier(0.4, 0, 0.2, 1), height 0.28s cubic-bezier(0.4, 0, 0.2, 1)',
+        border: fullScreenMobile ? 0 : 2,
         borderBottom: 0,
         borderColor: 'primary.main',
-        boxShadow: (theme) =>
-          theme.palette.mode === 'dark'
-            ? '0 -4px 20px rgba(76, 175, 80, 0.25), 0 -2px 12px rgba(0,0,0,0.5)'
-            : '0 -4px 18px rgba(46, 125, 50, 0.2), 0 -2px 10px rgba(0,0,0,0.15)',
+        boxShadow: fullScreenMobile
+          ? 'none'
+          : (theme) =>
+              theme.palette.mode === 'dark'
+                ? '0 -4px 20px rgba(76, 175, 80, 0.25), 0 -2px 12px rgba(0,0,0,0.5)'
+                : '0 -4px 18px rgba(46, 125, 50, 0.2), 0 -2px 10px rgba(0,0,0,0.15)',
         bgcolor: 'background.paper',
       }}
     >
       {/* Header */}
       <Box
         sx={{
-          height: 44,
+          height: fullScreenMobile ? 54 : 44,
+          minHeight: fullScreenMobile ? 54 : 44,
           px: 1.5,
           bgcolor: 'primary.main',
           color: 'primary.contrastText',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          cursor: 'pointer',
+          cursor: fullScreenMobile ? 'default' : 'pointer',
           userSelect: 'none',
         }}
-        onClick={onToggleMinimize}
+        onClick={fullScreenMobile ? undefined : onToggleMinimize}
       >
         {showGroupDetails && !minimized ? (
           <Box
@@ -499,6 +508,19 @@ export const MessagingWindow: React.FC<MessagingWindowProps> = ({
               overflow: 'hidden',
             }}
           >
+            {fullScreenMobile && onMobileBack && (
+              <IconButton
+                size="small"
+                sx={{ color: 'inherit', p: 0.5, ml: -0.5 }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onMobileBack();
+                }}
+                aria-label={t('btnClose')}
+              >
+                <ArrowBackIcon fontSize="small" />
+              </IconButton>
+            )}
             {/* Avatar representation */}
             {isGroup ? (
               <AvatarGroup
@@ -710,12 +732,14 @@ export const MessagingWindow: React.FC<MessagingWindowProps> = ({
                 <MoreVertIcon sx={{ fontSize: '1.15rem' }} />
               </IconButton>
 
-              <IconButton size="small" onClick={onToggleMinimize} sx={{ color: 'inherit', p: 0.5 }}>
-                <MinimizeIcon fontSize="small" />
-              </IconButton>
+              {!fullScreenMobile && (
+                <IconButton size="small" onClick={onToggleMinimize} sx={{ color: 'inherit', p: 0.5 }}>
+                  <MinimizeIcon fontSize="small" />
+                </IconButton>
+              )}
             </>
           )}
-          {showGroupDetails && !minimized && (
+          {showGroupDetails && !minimized && !fullScreenMobile && (
             <IconButton size="small" onClick={onToggleMinimize} sx={{ color: 'inherit', p: 0.5 }}>
               <MinimizeIcon fontSize="small" />
             </IconButton>
@@ -830,14 +854,16 @@ export const MessagingWindow: React.FC<MessagingWindowProps> = ({
               </Box>
 
               {/* Footer Input */}
-              <MessagingMessageInput
-                onSendMessage={handleSendMessage}
-                replyingTo={replyingTo}
-                onCancelReply={() => setReplyingTo(null)}
-                allowMentions={allowMentions}
-                mentionCandidates={isGroup ? otherParticipants : undefined}
-                autoFocus
-              />
+              <Box sx={{ pb: fullScreenMobile ? 'env(safe-area-inset-bottom, 0px)' : 0 }}>
+                <MessagingMessageInput
+                  onSendMessage={handleSendMessage}
+                  replyingTo={replyingTo}
+                  onCancelReply={() => setReplyingTo(null)}
+                  allowMentions={allowMentions}
+                  mentionCandidates={isGroup ? otherParticipants : undefined}
+                  autoFocus={!fullScreenMobile}
+                />
+              </Box>
             </>
           )}
         </>

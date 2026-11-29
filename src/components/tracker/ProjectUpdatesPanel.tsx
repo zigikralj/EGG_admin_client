@@ -315,8 +315,19 @@ export const ProjectUpdatesPanel: React.FC<ProjectUpdatesPanelProps> = ({
         </Box>
 
         {/* Date Presets Toolbar */}
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, mb: 2 }}>
-          <Typography variant="caption" sx={{ fontWeight: 600, mr: 0.5, color: 'text.secondary' }}>
+        <Box
+          className="hide-scrollbar"
+          sx={{
+            display: 'flex',
+            flexWrap: { xs: 'nowrap', sm: 'wrap' },
+            overflowX: { xs: 'auto', sm: 'visible' },
+            alignItems: 'center',
+            gap: 1,
+            mb: 2,
+            pb: { xs: 0.5, sm: 0 },
+          }}
+        >
+          <Typography variant="caption" sx={{ fontWeight: 600, mr: 0.5, color: 'text.secondary', flexShrink: 0 }}>
             {t('lblTimeSpan')}:
           </Typography>
           <Chip
@@ -326,7 +337,7 @@ export const ProjectUpdatesPanel: React.FC<ProjectUpdatesPanelProps> = ({
             color={activePreset === 'yesterday' ? 'primary' : 'default'}
             variant={activePreset === 'yesterday' ? 'filled' : 'outlined'}
             onClick={() => handlePresetClick('yesterday')}
-            sx={{ fontWeight: 600, fontSize: '0.78rem' }}
+            sx={{ fontWeight: 600, fontSize: '0.78rem', flexShrink: 0 }}
           />
           <Chip
             size="small"
@@ -335,7 +346,7 @@ export const ProjectUpdatesPanel: React.FC<ProjectUpdatesPanelProps> = ({
             color={activePreset === 'today' ? 'primary' : 'default'}
             variant={activePreset === 'today' ? 'filled' : 'outlined'}
             onClick={() => handlePresetClick('today')}
-            sx={{ fontWeight: 600, fontSize: '0.78rem' }}
+            sx={{ fontWeight: 600, fontSize: '0.78rem', flexShrink: 0 }}
           />
           <Chip
             size="small"
@@ -344,7 +355,7 @@ export const ProjectUpdatesPanel: React.FC<ProjectUpdatesPanelProps> = ({
             color={activePreset === 'last3days' ? 'primary' : 'default'}
             variant={activePreset === 'last3days' ? 'filled' : 'outlined'}
             onClick={() => handlePresetClick('last3days')}
-            sx={{ fontWeight: 600, fontSize: '0.78rem' }}
+            sx={{ fontWeight: 600, fontSize: '0.78rem', flexShrink: 0 }}
           />
           <Chip
             size="small"
@@ -353,7 +364,7 @@ export const ProjectUpdatesPanel: React.FC<ProjectUpdatesPanelProps> = ({
             color={activePreset === 'thisWeek' ? 'primary' : 'default'}
             variant={activePreset === 'thisWeek' ? 'filled' : 'outlined'}
             onClick={() => handlePresetClick('thisWeek')}
-            sx={{ fontWeight: 600, fontSize: '0.78rem' }}
+            sx={{ fontWeight: 600, fontSize: '0.78rem', flexShrink: 0 }}
           />
           <Chip
             size="small"
@@ -362,7 +373,7 @@ export const ProjectUpdatesPanel: React.FC<ProjectUpdatesPanelProps> = ({
             color={activePreset === 'custom' ? 'primary' : 'default'}
             variant={activePreset === 'custom' ? 'filled' : 'outlined'}
             onClick={() => handlePresetClick('custom')}
-            sx={{ fontWeight: 600, fontSize: '0.78rem' }}
+            sx={{ fontWeight: 600, fontSize: '0.78rem', flexShrink: 0 }}
           />
         </Box>
 
@@ -404,7 +415,7 @@ export const ProjectUpdatesPanel: React.FC<ProjectUpdatesPanelProps> = ({
               variant="contained"
               size="small"
               onClick={handleApplyCustomRange}
-              sx={{ height: 40, px: 2, fontWeight: 600, textTransform: 'none' }}
+              sx={{ height: 40, px: 2, fontWeight: 600, textTransform: 'none', width: { xs: '100%', sm: 'auto' } }}
             >
               {t('btnApply')}
             </Button>
@@ -423,10 +434,10 @@ export const ProjectUpdatesPanel: React.FC<ProjectUpdatesPanelProps> = ({
                 startAdornment: <SearchIcon fontSize="small" sx={{ mr: 1, color: 'text.secondary' }} />,
               },
             }}
-            sx={{ minWidth: 260, flexGrow: 1 }}
+            sx={{ minWidth: { xs: 0, sm: 260 }, width: { xs: '100%', sm: 'auto' }, flexGrow: 1 }}
           />
 
-          <FormControl size="small" sx={{ minWidth: 200 }} disabled={isRestricted}>
+          <FormControl size="small" sx={{ minWidth: { xs: 0, sm: 200 }, width: { xs: '100%', sm: 'auto' } }} disabled={isRestricted}>
             <InputLabel>{t('lblResponsiblePerson') || 'Odgovorno lice'}</InputLabel>
             <Select
               value={isRestricted && currentUser?.id ? currentUser.id : responsibleId}

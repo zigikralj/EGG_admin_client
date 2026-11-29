@@ -16,6 +16,7 @@ import {
   Tooltip,
 } from '@mui/material';
 import { EditIcon, DeleteIcon, AddIcon } from '../../components/icons';
+import { ResponsiveDataView } from '../../components/common/ResponsiveDataView';
 import { useRolesQuery, useRoleMutations } from '../../queries';
 import { RoleModal } from '../../components/role/RoleModal';
 import { type ModalMode } from '../../components/common/modal/ViewEditModalBase';
@@ -151,20 +152,92 @@ const RolesPage: React.FC = () => {
   };
 
   return (
-    <Box sx={{ p: 3, maxWidth: 1200, margin: '0 auto' }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Typography variant="h4" sx={{ fontWeight: 'bold' }}>
+    <Box sx={{ p: { xs: 1.5, sm: 3 }, maxWidth: 1200, margin: '0 auto', width: '100%' }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: { xs: 'stretch', sm: 'center' }, flexDirection: { xs: 'column', sm: 'row' }, gap: 1.5, mb: 3 }}>
+        <Typography variant="h4" sx={{ fontWeight: 'bold', fontSize: { xs: '1.5rem', sm: '2.125rem' } }}>
           {t('rolesAndPermissions')}
         </Typography>
         {canCreate && (
-          <Button variant="contained" startIcon={<AddIcon />} onClick={handleAddClick}>
+          <Button variant="contained" startIcon={<AddIcon />} onClick={handleAddClick} sx={{ width: { xs: '100%', sm: 'auto' } }}>
             {t('btnCreateRole')}
           </Button>
         )}
       </Box>
 
-      <TableContainer component={Paper} elevation={2}>
-        <Table>
+      <ResponsiveDataView
+        items={sortedRoles}
+        keyExtractor={(role) => role.name}
+        isEmpty={sortedRoles.length === 0}
+        emptyMessage={t('emptyRoles')}
+        renderMobileCard={(role) => {
+          const rowCanEdit = canEdit && canModifyRole(role);
+          const rowCanDelete = canDelete && !role.isSystemAdmin && canModifyRole(role);
+          return (
+            <Paper
+              variant="outlined"
+              onClick={() => handleViewClick(role)}
+              sx={{
+                p: 1.5,
+                borderRadius: 2,
+                cursor: 'pointer',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 1,
+              }}
+            >
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1 }}>
+                <Typography variant="subtitle1" sx={{ fontWeight: 700, wordBreak: 'break-word' }}>
+                  {role.name}
+                </Typography>
+                <Box sx={{ display: 'flex', gap: 0.5, flexShrink: 0 }}>
+                  <Chip
+                    label={role.level ?? '—'}
+                    size="small"
+                    variant="outlined"
+                    color={getLevelChipColor(role)}
+                  />
+                  {role.isSystemAdmin ? (
+                    <Chip label={t('badgeSystemAdmin')} color="error" size="small" />
+                  ) : (
+                    <Chip label={t('badgeCustomRole')} color="primary" size="small" variant="outlined" />
+                  )}
+                </Box>
+              </Box>
+              {role.description && (
+                <Typography variant="body2" color="text.secondary" sx={{ fontSize: '0.82rem' }}>
+                  {role.description}
+                </Typography>
+              )}
+              {(rowCanEdit || rowCanDelete) && (
+                <Box
+                  onClick={(e) => e.stopPropagation()}
+                  sx={{
+                    display: 'flex',
+                    justifyContent: 'flex-end',
+                    gap: 0.5,
+                    pt: 0.75,
+                    borderTop: '1px solid',
+                    borderColor: 'divider',
+                  }}
+                >
+                  {rowCanEdit && (
+                    <IconButton size="small" onClick={() => handleEditClick(role)} color="primary">
+                      <EditIcon fontSize="small" />
+                    </IconButton>
+                  )}
+                  {rowCanDelete && (
+                    <IconButton size="small" onClick={() => handleDeleteClick(role)} color="error">
+                      <DeleteIcon fontSize="small" />
+                    </IconButton>
+                  )}
+                </Box>
+              )}
+            </Paper>
+          );
+        }}
+        desktopTable={
+          <TableContainer component={Paper} elevation={2}>
+            <Table>
           <TableHead sx={{ bgcolor: 'grey.100' }}>
             <TableRow>
               <TableCell>
@@ -251,6 +324,8 @@ const RolesPage: React.FC = () => {
           </TableBody>
         </Table>
       </TableContainer>
+        }
+      />
 
       <RoleModal
         open={modalOpen}

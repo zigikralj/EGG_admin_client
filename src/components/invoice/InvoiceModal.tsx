@@ -37,6 +37,7 @@ import {
 } from '../common/autocomplete';
 import { ViewEditModalBase, type ModalMode } from '../common/modal/ViewEditModalBase';
 import { ViewEditField } from '../common/modal/ViewEditField';
+import { useIsMobile } from '../../hooks/useIsMobile';
 
 export interface InvoiceModalProps {
   open: boolean;
@@ -76,6 +77,7 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
 }) => {
   const { t } = useLanguage();
   const { hasPermission } = useAuth();
+  const { isMobile } = useIsMobile();
   const canEdit = hasPermission('invoices', 'edit');
   const canDelete = hasPermission('invoices', 'delete');
 
@@ -742,8 +744,23 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
                 variant="outlined"
                 sx={{ p: 1.5, mb: 1.5, borderRadius: 2, bgcolor: 'background.paper' }}
               >
-                <Grid container spacing={1.5} sx={{ alignItems: 'center' }}>
-                  <Grid size={{ xs: 12, sm: 4.5 }}>
+                {isMobile ? (
+                  <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.25 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <Typography variant="caption" sx={{ fontWeight: 700, color: 'primary.main' }}>
+                        #{index + 1}
+                      </Typography>
+                      {formData.items.length > 1 && (
+                        <IconButton
+                          size="small"
+                          color="error"
+                          onClick={() => handleRemoveItem(index)}
+                          title={t('btnRemoveInvoiceItem')}
+                        >
+                          <DeleteIcon fontSize="small" />
+                        </IconButton>
+                      )}
+                    </Box>
                     <TextField
                       fullWidth
                       size="small"
@@ -751,77 +768,128 @@ export const InvoiceModal: React.FC<InvoiceModalProps> = ({
                       value={item.description}
                       onChange={(e) => handleItemChange(index, 'description', e.target.value)}
                     />
-                  </Grid>
+                    <Grid container spacing={1.25}>
+                      <Grid size={{ xs: 6 }}>
+                        <TextField
+                          fullWidth
+                          size="small"
+                          type="number"
+                          label={t('lblItemQuantity')}
+                          slotProps={{ htmlInput: { min: 0.01, step: 'any' } }}
+                          value={item.quantity}
+                          onChange={(e) =>
+                            handleItemChange(index, 'quantity', parseFloat(e.target.value) || 0)
+                          }
+                        />
+                      </Grid>
+                      <Grid size={{ xs: 6 }}>
+                        <TextField
+                          fullWidth
+                          size="small"
+                          type="number"
+                          label={t('lblItemUnitPrice')}
+                          slotProps={{ htmlInput: { min: 0, step: 'any' } }}
+                          value={item.unitPrice}
+                          onChange={(e) =>
+                            handleItemChange(index, 'unitPrice', parseFloat(e.target.value) || 0)
+                          }
+                        />
+                      </Grid>
+                    </Grid>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', pt: 0.5, borderTop: '1px dashed', borderColor: 'divider' }}>
+                      <Typography variant="caption" color="text.secondary">
+                        {t('colTotalAmount')}:
+                      </Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                        {formatAmount(
+                          item.quantity * item.unitPrice,
+                          item.currency || formData.currency
+                        )}
+                      </Typography>
+                    </Box>
+                  </Box>
+                ) : (
+                  <Grid container spacing={1.5} sx={{ alignItems: 'center' }}>
+                    <Grid size={{ xs: 12, sm: 4.5 }}>
+                      <TextField
+                        fullWidth
+                        size="small"
+                        label={t('lblItemDescription')}
+                        value={item.description}
+                        onChange={(e) => handleItemChange(index, 'description', e.target.value)}
+                      />
+                    </Grid>
 
-                  <Grid size={{ xs: 4, sm: 1.75 }}>
-                    <TextField
-                      fullWidth
-                      size="small"
-                      type="number"
-                      label={t('lblItemQuantity')}
-                      slotProps={{ htmlInput: { min: 0.01, step: 'any' } }}
-                      value={item.quantity}
-                      onChange={(e) =>
-                        handleItemChange(index, 'quantity', parseFloat(e.target.value) || 0)
-                      }
-                    />
-                  </Grid>
+                    <Grid size={{ xs: 4, sm: 1.75 }}>
+                      <TextField
+                        fullWidth
+                        size="small"
+                        type="number"
+                        label={t('lblItemQuantity')}
+                        slotProps={{ htmlInput: { min: 0.01, step: 'any' } }}
+                        value={item.quantity}
+                        onChange={(e) =>
+                          handleItemChange(index, 'quantity', parseFloat(e.target.value) || 0)
+                        }
+                      />
+                    </Grid>
 
-                  <Grid size={{ xs: 4, sm: 2.25 }}>
-                    <TextField
-                      fullWidth
-                      size="small"
-                      type="number"
-                      label={t('lblItemUnitPrice')}
-                      slotProps={{ htmlInput: { min: 0, step: 'any' } }}
-                      value={item.unitPrice}
-                      onChange={(e) =>
-                        handleItemChange(index, 'unitPrice', parseFloat(e.target.value) || 0)
-                      }
-                    />
-                  </Grid>
+                    <Grid size={{ xs: 4, sm: 2.25 }}>
+                      <TextField
+                        fullWidth
+                        size="small"
+                        type="number"
+                        label={t('lblItemUnitPrice')}
+                        slotProps={{ htmlInput: { min: 0, step: 'any' } }}
+                        value={item.unitPrice}
+                        onChange={(e) =>
+                          handleItemChange(index, 'unitPrice', parseFloat(e.target.value) || 0)
+                        }
+                      />
+                    </Grid>
 
-                  <Grid
-                    size={{ xs: 3, sm: 2.75 }}
-                    sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}
-                  >
-                    <Typography
-                      variant="body2"
+                    <Grid
+                      size={{ xs: 3, sm: 2.75 }}
+                      sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end' }}
+                    >
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          fontWeight: 700,
+                          textAlign: 'right',
+                          whiteSpace: 'nowrap',
+                          minWidth: 120,
+                        }}
+                      >
+                        {formatAmount(
+                          item.quantity * item.unitPrice,
+                          item.currency || formData.currency
+                        )}
+                      </Typography>
+                    </Grid>
+
+                    <Grid
+                      size={{ xs: 1, sm: 0.75 }}
                       sx={{
-                        fontWeight: 700,
                         textAlign: 'right',
-                        whiteSpace: 'nowrap',
-                        minWidth: 120,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'flex-end',
                       }}
                     >
-                      {formatAmount(
-                        item.quantity * item.unitPrice,
-                        item.currency || formData.currency
+                      {formData.items.length > 1 && (
+                        <IconButton
+                          size="small"
+                          color="error"
+                          onClick={() => handleRemoveItem(index)}
+                          title={t('btnRemoveInvoiceItem')}
+                        >
+                          <DeleteIcon fontSize="small" />
+                        </IconButton>
                       )}
-                    </Typography>
+                    </Grid>
                   </Grid>
-
-                  <Grid
-                    size={{ xs: 1, sm: 0.75 }}
-                    sx={{
-                      textAlign: 'right',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'flex-end',
-                    }}
-                  >
-                    {formData.items.length > 1 && (
-                      <IconButton
-                        size="small"
-                        color="error"
-                        onClick={() => handleRemoveItem(index)}
-                        title={t('btnRemoveInvoiceItem')}
-                      >
-                        <DeleteIcon fontSize="small" />
-                      </IconButton>
-                    )}
-                  </Grid>
-                </Grid>
+                )}
               </Paper>
             ))
           )}

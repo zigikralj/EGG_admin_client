@@ -33,6 +33,7 @@ import {
 } from '../../queries';
 import { flushActivityTracker } from '../../hooks/useActivityTracker';
 import { PAGE_ROUTES } from '../../constants';
+import { ResponsiveDataView } from '../../components/common/ResponsiveDataView';
 import {
   ActivityLogsHeader,
   ActivityLogsKpiCards,
@@ -326,59 +327,96 @@ export const ActivityLogsPage: React.FC = () => {
             </Typography>
           </Box>
         ) : (
-          <Card elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2.5, overflow: 'hidden' }}>
-            <TableContainer>
-              <Table>
-                <TableHead sx={{ bgcolor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.02)' }}>
-                  <TableRow>
-                    <TableCell sx={{ fontWeight: 700 }}>{t('colUser')}</TableCell>
-                    <TableCell sx={{ fontWeight: 700 }}>{t('colMonth')}</TableCell>
-                    <TableCell sx={{ fontWeight: 700 }}>{t('colTotalTime')}</TableCell>
-                    <TableCell sx={{ fontWeight: 700 }}>{t('colSessions')}</TableCell>
-                    <TableCell sx={{ fontWeight: 700 }}>{t('colActions')}</TableCell>
-                    <TableCell sx={{ fontWeight: 700 }}>{t('colTopModules')}</TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {monthlyStats.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={6} align="center" sx={{ py: 4, color: 'text.secondary' }}>
-                        {t('noMonthlyStatsYet')}
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    monthlyStats.map((item) => (
-                      <TableRow key={item.id} hover>
-                        <TableCell sx={{ fontWeight: 600 }}>{item.userName}</TableCell>
-                        <TableCell>{item.yearMonth}</TableCell>
-                        <TableCell sx={{ fontWeight: 700 }}>{formatDuration(item.totalDurationSeconds)}</TableCell>
-                        <TableCell>{item.sessionCount}</TableCell>
-                        <TableCell>{item.actionCount}</TableCell>
-                        <TableCell>
-                          {item.moduleBreakdown && typeof item.moduleBreakdown === 'object' ? (
-                            <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap' }}>
-                              {Object.entries(item.moduleBreakdown)
-                                .sort((a, b) => (b[1] as number) - (a[1] as number))
-                                .slice(0, 3)
-                                .map(([path, seconds]) => (
-                                  <Chip
-                                    key={path}
-                                    size="small"
-                                    label={`${path.split('/').pop()}: ${formatDuration(seconds as number)}`}
-                                    variant="outlined"
-                                    sx={{ fontSize: '0.72rem' }}
-                                  />
-                                ))}
-                            </Box>
-                          ) : '—'}
-                        </TableCell>
+          <ResponsiveDataView
+            items={monthlyStats}
+            keyExtractor={(item) => item.id}
+            isEmpty={monthlyStats.length === 0}
+            emptyMessage={t('noMonthlyStatsYet')}
+            renderMobileCard={(item) => (
+              <Card elevation={0} sx={{ p: 1.5, border: '1px solid', borderColor: 'divider', borderRadius: 2 }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 0.75 }}>
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>{item.userName}</Typography>
+                  <Chip size="small" label={item.yearMonth} variant="outlined" />
+                </Box>
+                <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', fontSize: '0.8rem', color: 'text.secondary', mb: 1 }}>
+                  <span>{t('colTotalTime')}: <strong>{formatDuration(item.totalDurationSeconds)}</strong></span>
+                  <span>{t('colSessions')}: <strong>{item.sessionCount}</strong></span>
+                  <span>{t('colActions')}: <strong>{item.actionCount}</strong></span>
+                </Box>
+                {item.moduleBreakdown && typeof item.moduleBreakdown === 'object' && (
+                  <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap' }}>
+                    {Object.entries(item.moduleBreakdown)
+                      .sort((a, b) => (b[1] as number) - (a[1] as number))
+                      .slice(0, 3)
+                      .map(([path, seconds]) => (
+                        <Chip
+                          key={path}
+                          size="small"
+                          label={`${path.split('/').pop()}: ${formatDuration(seconds as number)}`}
+                          variant="outlined"
+                          sx={{ fontSize: '0.72rem' }}
+                        />
+                      ))}
+                  </Box>
+                )}
+              </Card>
+            )}
+            desktopTable={
+              <Card elevation={0} sx={{ border: '1px solid', borderColor: 'divider', borderRadius: 2.5, overflow: 'hidden' }}>
+                <TableContainer>
+                  <Table>
+                    <TableHead sx={{ bgcolor: isDark ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0.02)' }}>
+                      <TableRow>
+                        <TableCell sx={{ fontWeight: 700 }}>{t('colUser')}</TableCell>
+                        <TableCell sx={{ fontWeight: 700 }}>{t('colMonth')}</TableCell>
+                        <TableCell sx={{ fontWeight: 700 }}>{t('colTotalTime')}</TableCell>
+                        <TableCell sx={{ fontWeight: 700 }}>{t('colSessions')}</TableCell>
+                        <TableCell sx={{ fontWeight: 700 }}>{t('colActions')}</TableCell>
+                        <TableCell sx={{ fontWeight: 700 }}>{t('colTopModules')}</TableCell>
                       </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </TableContainer>
-          </Card>
+                    </TableHead>
+                    <TableBody>
+                      {monthlyStats.length === 0 ? (
+                        <TableRow>
+                          <TableCell colSpan={6} align="center" sx={{ py: 4, color: 'text.secondary' }}>
+                            {t('noMonthlyStatsYet')}
+                          </TableCell>
+                        </TableRow>
+                      ) : (
+                        monthlyStats.map((item) => (
+                          <TableRow key={item.id} hover>
+                            <TableCell sx={{ fontWeight: 600 }}>{item.userName}</TableCell>
+                            <TableCell>{item.yearMonth}</TableCell>
+                            <TableCell sx={{ fontWeight: 700 }}>{formatDuration(item.totalDurationSeconds)}</TableCell>
+                            <TableCell>{item.sessionCount}</TableCell>
+                            <TableCell>{item.actionCount}</TableCell>
+                            <TableCell>
+                              {item.moduleBreakdown && typeof item.moduleBreakdown === 'object' ? (
+                                <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap' }}>
+                                  {Object.entries(item.moduleBreakdown)
+                                    .sort((a, b) => (b[1] as number) - (a[1] as number))
+                                    .slice(0, 3)
+                                    .map(([path, seconds]) => (
+                                      <Chip
+                                        key={path}
+                                        size="small"
+                                        label={`${path.split('/').pop()}: ${formatDuration(seconds as number)}`}
+                                        variant="outlined"
+                                        sx={{ fontSize: '0.72rem' }}
+                                      />
+                                    ))}
+                                </Box>
+                              ) : '—'}
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      )}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+              </Card>
+            }
+          />
         )
       ) : (
         /* Daily Activities View */

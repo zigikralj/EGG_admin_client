@@ -4,10 +4,12 @@ import {
   Box,
   CircularProgress,
   Tooltip,
+  IconButton,
 } from '@mui/material';
 import { BaseModal, type BaseModalProps } from './BaseModal';
 import { EditIcon, SaveIcon, DeleteIcon, HistoryIcon, CheckIcon } from '../../icons';
 import { useLanguage } from '../../../context/LanguageContext';
+import { useIsMobile } from '../../../hooks/useIsMobile';
 
 export type ModalMode = 'view' | 'edit' | 'create';
 
@@ -75,6 +77,7 @@ export const ViewEditModalBase: React.FC<ViewEditModalBaseProps> = ({
   ...baseModalProps
 }) => {
   const { t } = useLanguage();
+  const { isMobile } = useIsMobile();
 
   const isView = mode === 'view';
   const isEdit = mode === 'edit';
@@ -107,80 +110,144 @@ export const ViewEditModalBase: React.FC<ViewEditModalBaseProps> = ({
     <>
       {/* Complete Action Button */}
       {onComplete && (
-        <Button
-          variant={isCompleted ? 'contained' : 'outlined'}
-          color="success"
-          size="small"
-          disabled={isCompleting}
-          onClick={onComplete}
-          startIcon={
-            isCompleting ? (
-              <CircularProgress size={16} color="inherit" />
-            ) : (
-              <CheckIcon fontSize="small" />
-            )
-          }
-          sx={{
-            textTransform: 'none',
-            fontWeight: 600,
-            borderRadius: 1.5,
-            px: 1.5,
-            height: 32,
-            bgcolor: isCompleted ? 'success.main' : 'transparent',
-            color: isCompleted ? 'success.contrastText' : 'success.main',
-            borderColor: 'success.main',
-            '&:hover': {
-              bgcolor: isCompleted ? 'success.dark' : 'success.50',
-              borderColor: 'success.dark',
-            },
-          }}
-        >
-          {completeLabel || t('btnMarkDone')}
-        </Button>
+        isMobile ? (
+          <Tooltip title={completeLabel || t('btnMarkDone')}>
+            <span>
+              <IconButton
+                size="small"
+                color="success"
+                disabled={isCompleting}
+                onClick={onComplete}
+                aria-label={completeLabel || t('btnMarkDone')}
+                sx={{
+                  border: '1px solid',
+                  borderColor: 'success.main',
+                  bgcolor: isCompleted ? 'success.main' : 'transparent',
+                  color: isCompleted ? 'success.contrastText' : 'success.main',
+                }}
+              >
+                {isCompleting ? <CircularProgress size={16} color="inherit" /> : <CheckIcon fontSize="small" />}
+              </IconButton>
+            </span>
+          </Tooltip>
+        ) : (
+          <Button
+            variant={isCompleted ? 'contained' : 'outlined'}
+            color="success"
+            size="small"
+            disabled={isCompleting}
+            onClick={onComplete}
+            startIcon={
+              isCompleting ? (
+                <CircularProgress size={16} color="inherit" />
+              ) : (
+                <CheckIcon fontSize="small" />
+              )
+            }
+            sx={{
+              textTransform: 'none',
+              fontWeight: 600,
+              borderRadius: 1.5,
+              px: 1.5,
+              height: 32,
+              bgcolor: isCompleted ? 'success.main' : 'transparent',
+              color: isCompleted ? 'success.contrastText' : 'success.main',
+              borderColor: 'success.main',
+              '&:hover': {
+                bgcolor: isCompleted ? 'success.dark' : 'success.50',
+                borderColor: 'success.dark',
+              },
+            }}
+          >
+            {completeLabel || t('btnMarkDone')}
+          </Button>
+        )
       )}
 
       {/* History Action Button */}
       {onHistory && (
-        <Tooltip title={historyLabel || t('btnHistory')}>
-          <Button
-            color="inherit"
-            variant="outlined"
-            size="small"
-            onClick={onHistory}
-            startIcon={<HistoryIcon />}
-            sx={{ textTransform: 'none', fontWeight: 600, borderRadius: 1.5, height: 32 }}
-          >
-            {historyLabel || t('btnHistory')}
-          </Button>
-        </Tooltip>
+        isMobile ? (
+          <Tooltip title={historyLabel || t('btnHistory')}>
+            <IconButton
+              size="small"
+              color="inherit"
+              onClick={onHistory}
+              aria-label={historyLabel || t('btnHistory')}
+              sx={{ border: '1px solid', borderColor: 'divider' }}
+            >
+              <HistoryIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+        ) : (
+          <Tooltip title={historyLabel || t('btnHistory')}>
+            <Button
+              color="inherit"
+              variant="outlined"
+              size="small"
+              onClick={onHistory}
+              startIcon={<HistoryIcon />}
+              sx={{ textTransform: 'none', fontWeight: 600, borderRadius: 1.5, height: 32 }}
+            >
+              {historyLabel || t('btnHistory')}
+            </Button>
+          </Tooltip>
+        )
       )}
 
       {/* Delete Action Button (in view mode) */}
       {isView && canDelete && onDelete && (
-        <Button
-          color="error"
-          variant="outlined"
-          size="small"
-          onClick={onDelete}
-          startIcon={<DeleteIcon />}
-          sx={{ textTransform: 'none', fontWeight: 600, borderRadius: 1.5, height: 32 }}
-        >
-          {deleteLabel || t('btnDelete')}
-        </Button>
+        isMobile ? (
+          <Tooltip title={deleteLabel || t('btnDelete')}>
+            <IconButton
+              size="small"
+              color="error"
+              onClick={onDelete}
+              aria-label={deleteLabel || t('btnDelete')}
+              sx={{ border: '1px solid', borderColor: 'error.main' }}
+            >
+              <DeleteIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+        ) : (
+          <Button
+            color="error"
+            variant="outlined"
+            size="small"
+            onClick={onDelete}
+            startIcon={<DeleteIcon />}
+            sx={{ textTransform: 'none', fontWeight: 600, borderRadius: 1.5, height: 32 }}
+          >
+            {deleteLabel || t('btnDelete')}
+          </Button>
+        )
       )}
 
       {/* Optional Edit Button in Header if enabled */}
       {isView && canEdit && onModeChange && showHeaderEditButton && (
-        <Button
-          color="primary"
-          variant="outlined"
-          size="small"
-          onClick={handleEditClick}
-          startIcon={<EditIcon />}
-          sx={{ textTransform: 'none', fontWeight: 600, borderRadius: 1.5, height: 32 }}
-        >
-          {editLabel || t('btnEdit')}
-        </Button>
+        isMobile ? (
+          <Tooltip title={editLabel || t('btnEdit')}>
+            <IconButton
+              size="small"
+              color="primary"
+              onClick={handleEditClick}
+              aria-label={editLabel || t('btnEdit')}
+              sx={{ border: '1px solid', borderColor: 'primary.main' }}
+            >
+              <EditIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
+        ) : (
+          <Button
+            color="primary"
+            variant="outlined"
+            size="small"
+            onClick={handleEditClick}
+            startIcon={<EditIcon />}
+            sx={{ textTransform: 'none', fontWeight: 600, borderRadius: 1.5, height: 32 }}
+          >
+            {editLabel || t('btnEdit')}
+          </Button>
+        )
       )}
 
       {resolvedExtraHeaderActions}
