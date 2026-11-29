@@ -30,6 +30,7 @@ interface NewMessagingWindowProps {
   onToggleMinimize: () => void;
   fullScreenMobile?: boolean;
   onMobileBack?: () => void;
+  onConversationStarted?: () => void;
 }
 
 export const NewMessagingWindow: React.FC<NewMessagingWindowProps> = ({
@@ -38,6 +39,7 @@ export const NewMessagingWindow: React.FC<NewMessagingWindowProps> = ({
   onToggleMinimize,
   fullScreenMobile = false,
   onMobileBack,
+  onConversationStarted,
 }) => {
   const { openDirectMessagingWithUser, openMessaging, onlineUserIds } = useMessaging();
   const { t } = useLanguage();
@@ -58,7 +60,7 @@ export const NewMessagingWindow: React.FC<NewMessagingWindowProps> = ({
         setActionLoading(true);
         const target = selectedUsers[0];
         await openDirectMessagingWithUser(target.id, target.name);
-        onClose();
+        (onConversationStarted ?? onClose)();
       } catch (err) {
         console.error('Failed to open direct conversation', err);
       } finally {
@@ -78,7 +80,7 @@ export const NewMessagingWindow: React.FC<NewMessagingWindowProps> = ({
       });
       await queryClient.invalidateQueries({ queryKey: ['messaging', 'conversations'] });
       openMessaging(conv.id, { title: conv.title || t('messagingGroupConversation') });
-      onClose();
+      (onConversationStarted ?? onClose)();
     } catch (err) {
       console.error('Failed to create group conversation', err);
     } finally {

@@ -26,6 +26,7 @@ export interface ActiveMessagingWindow {
   conversationId: string;
   minimized: boolean;
   title?: string;
+  activatedAt?: number;
 }
 
 export type MessagingDirectoryUser = DirectoryUser;
@@ -176,6 +177,7 @@ export const MessagingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [isNewMessageMinimized, setIsNewMessageMinimized] = useState(false);
   const activeWindowsRef = useRef<ActiveMessagingWindow[]>(activeWindows);
   activeWindowsRef.current = activeWindows;
+  const activationSeqRef = useRef<number>(0);
   const sseConnectionRef = useRef<FetchSSEConnection | null>(null);
   const notificationPrefsRef = useRef<MessagingNotificationPrefs>(notificationPrefs);
   notificationPrefsRef.current = notificationPrefs;
@@ -693,11 +695,19 @@ export const MessagingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     conversationId: string,
     options?: { title?: string }
   ) => {
+    const activatedAt = ++activationSeqRef.current;
     setActiveWindows((prev) => {
       const existing = prev.find((w) => w.conversationId === conversationId);
       if (existing) {
         return prev.map((w) =>
-          w.conversationId === conversationId ? { ...w, minimized: false } : w
+          w.conversationId === conversationId
+            ? {
+                ...w,
+                minimized: false,
+                activatedAt,
+                ...(options?.title ? { title: options.title } : {}),
+              }
+            : w
         );
       }
       // Max 3 active docked windows side-by-side
@@ -708,6 +718,7 @@ export const MessagingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           conversationId,
           minimized: false,
           title: options?.title,
+          activatedAt,
         },
       ];
     });
@@ -751,10 +762,17 @@ export const MessagingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const toggleMinimize = useCallback((conversationId: string) => {
     const target = activeWindowsRef.current.find((w) => w.conversationId === conversationId);
     const willOpen = Boolean(target?.minimized);
+    const activatedAt = willOpen ? ++activationSeqRef.current : undefined;
 
     setActiveWindows((prev) =>
       prev.map((w) =>
-        w.conversationId === conversationId ? { ...w, minimized: !w.minimized } : w
+        w.conversationId === conversationId
+          ? {
+              ...w,
+              minimized: !w.minimized,
+              ...(activatedAt !== undefined ? { activatedAt } : {}),
+            }
+          : w
       )
     );
 

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useLayoutEffect } from 'react';
+import React, { useState, useRef, useLayoutEffect, useMemo, useCallback } from 'react';
 import {
   Box,
   Badge,
@@ -28,6 +28,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useMessaging } from '../../context/MessagingContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { useIsMobile } from '../../hooks/useIsMobile';
+import { useMobileMessagingHistory, type MobileMessagingView } from '../../hooks/useMobileMessagingHistory';
 import { MessagingConversationList } from './MessagingConversationList';
 import { MessagingWindow } from './MessagingWindow';
 import { NewMessagingWindow } from './NewMessagingWindow';
@@ -41,6 +42,7 @@ export const MessagingDock: React.FC = () => {
     totalUnreadCount,
     isDndActive,
     setDnd,
+    openMessaging,
     closeMessaging,
     toggleMinimize,
     isNewMessageOpen,
@@ -58,6 +60,7 @@ export const MessagingDock: React.FC = () => {
 
   const [optionsMenuAnchor, setOptionsMenuAnchor] = useState<null | HTMLElement>(null);
   const [menuView, setMenuView] = useState<'root' | 'dnd' | 'notifications'>('root');
+  const [mobileGroupDetailsConvId, setMobileGroupDetailsConvId] = useState<string | null>(null);
 
   const isNotificationsActive =
     notificationPermission === 'granted' && notificationPrefs.enabled;
@@ -113,22 +116,87 @@ export const MessagingDock: React.FC = () => {
     setMenuView('root');
   };
 
-  const activeMobileWindow = isMobile
-    ? [...activeWindows].reverse().find((w) => !w.minimized) || null
-    : null;
+  const activeWindowsRef = useRef(activeWindows);
+  activeWindowsRef.current = activeWindows;
+
+  const activeMobileWindow = useMemo(() => {
+    if (!isMobile) return null;
+    let best: (typeof activeWindows)[number] | null = null;
+    for (const w of activeWindows) {
+      if (w.minimized) continue;
+      if (!best || (w.activatedAt ?? 0) >= (best.activatedAt ?? 0)) {
+        best = w;
+      }
+    }
+    return best;
+  }, [isMobile, activeWindows]);
+
+  const showMobileGroupDetails = Boolean(
+    activeMobileWindow && mobileGroupDetailsConvId === activeMobileWindow.conversationId
+  );
+
   const isMobileDrawerOpen = isMobile && (isOpen || isNewMessageOpen || Boolean(activeMobileWindow));
 
-  const handleCloseMobileDrawer = () => {
-    setIsOpen(false);
-    if (isNewMessageOpen) {
-      closeNewMessage();
+  const currentMobileView = useMemo<MobileMessagingView>(() => {
+    if (!isMobile) return { kind: 'closed' };
+    if (isNewMessageOpen) return { kind: 'new' };
+    if (activeMobileWindow) {
+      return {
+        kind: 'chat',
+        conversationId: activeMobileWindow.conversationId,
+        title: activeMobileWindow.title,
+        groupDetails: showMobileGroupDetails,
+      };
     }
-    activeWindows.forEach((w) => {
-      if (!w.minimized) {
-        toggleMinimize(w.conversationId);
+    if (isOpen) return { kind: 'list' };
+    return { kind: 'closed' };
+  }, [isMobile, isNewMessageOpen, activeMobileWindow, showMobileGroupDetails, isOpen]);
+
+  const applyMobileView = useCallback(
+    (view: MobileMessagingView) => {
+      const minimizeAllExcept = (keepId?: string) => {
+        activeWindowsRef.current.forEach((w) => {
+          if (!w.minimized && w.conversationId !== keepId) {
+            toggleMinimize(w.conversationId);
+          }
+        });
+      };
+
+      if (view.kind === 'closed') {
+        setIsOpen(false);
+        closeNewMessage();
+        setMobileGroupDetailsConvId(null);
+        minimizeAllExcept();
+        return;
       }
-    });
-  };
+
+      if (view.kind === 'list') {
+        closeNewMessage();
+        setMobileGroupDetailsConvId(null);
+        minimizeAllExcept();
+        setIsOpen(true);
+        return;
+      }
+
+      if (view.kind === 'new') {
+        setMobileGroupDetailsConvId(null);
+        openNewMessage();
+        return;
+      }
+
+      closeNewMessage();
+      minimizeAllExcept(view.conversationId);
+      openMessaging(view.conversationId, { title: view.title });
+      setMobileGroupDetailsConvId(view.groupDetails ? view.conversationId : null);
+    },
+    [setIsOpen, closeNewMessage, toggleMinimize, openNewMessage, openMessaging]
+  );
+
+  const { goBack: handleMobileBack, closeAll: handleCloseMobileDrawer } = useMobileMessagingHistory({
+    enabled: isMobile,
+    currentView: currentMobileView,
+    onApplyView: applyMobileView,
+  });
 
   const optionsMenu = (
     <Menu
@@ -410,25 +478,29 @@ export const MessagingDock: React.FC = () => {
             <NewMessagingWindow
               minimized={false}
               fullScreenMobile
-              onMobileBack={() => {
-                closeNewMessage();
-                setIsOpen(true);
-              }}
+              onMobileBack={handleMobileBack}
+              onConversationStarted={closeNewMessage}
               onClose={handleCloseMobileDrawer}
               onToggleMinimize={() => {}}
             />
           ) : activeMobileWindow ? (
             <MessagingWindow
+              key={activeMobileWindow.conversationId}
               conversationId={activeMobileWindow.conversationId}
               minimized={false}
               title={activeMobileWindow.title}
               fullScreenMobile
-              onMobileBack={() => {
-                toggleMinimize(activeMobileWindow.conversationId);
-                setIsOpen(true);
-              }}
+              onMobileBack={handleMobileBack}
               onClose={handleCloseMobileDrawer}
               onToggleMinimize={() => {}}
+              showGroupDetails={showMobileGroupDetails}
+              onShowGroupDetailsChange={(show) => {
+                if (show) {
+                  setMobileGroupDetailsConvId(activeMobileWindow.conversationId);
+                } else {
+                  handleMobileBack();
+                }
+              }}
             />
           ) : (
             <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%', width: '100%', pb: 'env(safe-area-inset-bottom, 0px)' }}>

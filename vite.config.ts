@@ -137,24 +137,44 @@ export default defineConfig({
   build: {
     sourcemap: false,
     cssCodeSplit: true,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         chunkFileNames: "assets/[name]-[hash].js",
         entryFileNames: "assets/[name]-[hash].js",
         assetFileNames: "assets/[name]-[hash][extname]",
-        manualChunks(id: string) {
-          if (id.includes("@mui/x-charts")) {
-            return "vendor-mui-charts";
-          }
-          if (id.includes("@mui/icons-material")) {
-            return "vendor-mui-icons";
-          }
-          if (id.includes("@mui/material") || id.includes("@emotion")) {
-            return "vendor-mui";
-          }
-          if (id.includes("node_modules/react/") || id.includes("node_modules/react-dom/")) {
-            return "vendor-react";
-          }
+        codeSplitting: {
+          groups: [
+            {
+              name: "vendor-react",
+              test: /node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+              priority: 50,
+            },
+            {
+              name: "vendor-prosemirror",
+              test: /node_modules[\\/]prosemirror-/,
+              priority: 45,
+            },
+            {
+              name: "vendor-mui",
+              test: /node_modules[\\/](@mui[\\/]material|@emotion)[\\/]/,
+              priority: 40,
+            },
+            {
+              name: "vendor-tiptap",
+              test: /node_modules[\\/](@tiptap|tippy\.js)[\\/]/,
+              priority: 35,
+            },
+            {
+              name: "vendor-mui-charts",
+              test: /node_modules[\\/]@mui[\\/]x-charts[\\/]/,
+              priority: 30,
+            },
+            {
+              name: "vendor-mui-icons",
+              test: /node_modules[\\/]@mui[\\/]icons-material[\\/]/,
+              priority: 25,
+            },
+          ],
         },
       },
     },

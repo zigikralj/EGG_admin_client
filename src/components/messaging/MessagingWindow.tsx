@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
   Box,
   Paper,
@@ -55,6 +55,8 @@ interface MessagingWindowProps {
   onToggleMinimize: () => void;
   fullScreenMobile?: boolean;
   onMobileBack?: () => void;
+  showGroupDetails?: boolean;
+  onShowGroupDetailsChange?: (show: boolean) => void;
 }
 
 export const MessagingWindow: React.FC<MessagingWindowProps> = ({
@@ -65,6 +67,8 @@ export const MessagingWindow: React.FC<MessagingWindowProps> = ({
   onToggleMinimize,
   fullScreenMobile = false,
   onMobileBack,
+  showGroupDetails: controlledShowGroupDetails,
+  onShowGroupDetailsChange,
 }) => {
   const { currentUser, hasPermission } = useAuth();
   const canDeleteMessages = hasPermission('messaging', 'delete');
@@ -87,7 +91,18 @@ export const MessagingWindow: React.FC<MessagingWindowProps> = ({
   const scrollRef = useRef<HTMLDivElement>(null);
 
   // Group Details View state
-  const [showGroupDetails, setShowGroupDetails] = useState(false);
+  const [internalShowGroupDetails, setInternalShowGroupDetails] = useState(false);
+  const showGroupDetails = controlledShowGroupDetails ?? internalShowGroupDetails;
+  const setShowGroupDetails = useCallback(
+    (next: boolean) => {
+      if (onShowGroupDetailsChange) {
+        onShowGroupDetailsChange(next);
+      } else {
+        setInternalShowGroupDetails(next);
+      }
+    },
+    [onShowGroupDetailsChange]
+  );
   const [selectedUsersToAdd, setSelectedUsersToAdd] = useState<MessagingDirectoryUser[]>([]);
   const [actionLoading, setActionLoading] = useState(false);
 
