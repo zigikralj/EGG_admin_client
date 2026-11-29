@@ -603,6 +603,7 @@ export const MessagingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         onReconnect: () => {
           queryClient.invalidateQueries({ queryKey: ['messaging', 'unread-summary'] });
           queryClient.invalidateQueries({ queryKey: ['messaging', 'conversations'] });
+          queryClient.invalidateQueries({ queryKey: ['notifications'] });
         },
       });
       sseConnectionRef.current = sseConnection;
@@ -621,9 +622,10 @@ export const MessagingProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       if (isIdle) {
         isIdle = false;
         connectSSE();
-        // Delta re-sync unread counters & conversations when waking up from idle
+        // Delta re-sync unread counters, conversations & notifications when waking up from idle
         queryClient.invalidateQueries({ queryKey: ['messaging', 'unread-summary'] });
         queryClient.invalidateQueries({ queryKey: ['messaging', 'conversations'] });
+        queryClient.invalidateQueries({ queryKey: ['notifications'] });
       }
       idleTimer = setTimeout(() => {
         isIdle = true;
