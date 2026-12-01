@@ -11,6 +11,7 @@ import { Box, Paper, Typography, CircularProgress } from '@mui/material';
 import { TipTapToolbar } from './TipTapToolbar';
 import { createMentionExtension } from './mentionExtension';
 import { useLanguage } from '../../../context/LanguageContext';
+import { USER_STATUSES } from '../../../constants';
 import type { User } from '../../../types';
 
 import { cleanWordHtml } from '../../../utils/cleanWordHtml';
@@ -56,7 +57,7 @@ export const TipTapEditor: React.FC<TipTapEditorProps> = ({
       if (propUsersRef.current && propUsersRef.current.length > 0) {
         const q = (query || '').toLowerCase().trim();
         return propUsersRef.current
-          .filter((u) => u.status !== 'BLOCKED' && (!q || (u.name && u.name.toLowerCase().includes(q))))
+          .filter((u) => (u.status || '').trim().toLowerCase() !== USER_STATUSES.BLOCKED && u.isApproved !== false && (!q || (u.name && u.name.toLowerCase().includes(q))))
           .slice(0, 10)
           .map((u) => ({
             id: u.id,

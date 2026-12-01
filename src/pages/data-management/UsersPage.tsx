@@ -57,6 +57,16 @@ import { useDebounce } from '../../hooks/useDebounce';
 import { ConfirmDialog } from '../../components/common/dialogs/ConfirmDialog';
 import { USER_STATUSES } from '../../constants';
 
+function getUserDisplayStatus(u: { status?: string | null; isApproved?: boolean }) {
+  const normalizedStatus = (u.status || '').trim().toLowerCase();
+  const isPending = normalizedStatus === USER_STATUSES.PENDING;
+  const isBlocked =
+    normalizedStatus === USER_STATUSES.BLOCKED ||
+    (normalizedStatus === USER_STATUSES.APPROVED && u.isApproved === false) ||
+    (!isPending && normalizedStatus !== USER_STATUSES.APPROVED);
+  return { isPending, isBlocked };
+}
+
 const UsersPage: React.FC<Props> = ({
   visibleColumns: visibleColumnsProp,
   onVisibleColumnsChange: onVisibleColumnsChangeProp,
@@ -516,8 +526,7 @@ const UsersPage: React.FC<Props> = ({
           renderMobileCard={(u: any) => {
             const editable = canEditUser(u);
             const deletable = canDeleteUser(u);
-            const isPending = u.status === USER_STATUSES.PENDING;
-            const isBlocked = u.status === USER_STATUSES.BLOCKED;
+            const { isPending, isBlocked } = getUserDisplayStatus(u);
 
             return (
               <Paper
@@ -703,8 +712,7 @@ const UsersPage: React.FC<Props> = ({
                 paginatedUsers.map((u: any) => {
                   const editable = canEditUser(u);
                   const deletable = canDeleteUser(u);
-                  const isPending = u.status === USER_STATUSES.PENDING;
-                  const isBlocked = u.status === USER_STATUSES.BLOCKED;
+                  const { isPending, isBlocked } = getUserDisplayStatus(u);
                   return (
                     <TableRow key={u.id} hover sx={{ bgcolor: isPending ? 'action.hover' : 'inherit', cursor: 'pointer' }} onClick={() => openView(u)}>
                       {activeCols.includes('name') && (

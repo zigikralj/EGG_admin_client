@@ -1,7 +1,8 @@
-import { screen, fireEvent, waitFor } from '@testing-library/react';
+import { screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { UserModal } from './UserModal';
 import { renderWithProviders } from '../../tests/test-utils';
+import { USER_STATUSES } from '../../constants';
 import type { User, Role } from '../../types';
 
 const mockRoles: Role[] = [
@@ -16,7 +17,7 @@ const mockUser: User = {
   role: 'User',
   phone: '+38164112233',
   gender: 'Male',
-  status: 'APPROVED',
+  status: USER_STATUSES.APPROVED,
   isApproved: true,
 };
 
@@ -57,6 +58,8 @@ describe('UserModal', () => {
     expect(screen.getAllByText('Aleksandar Petrovic').length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText('aleksandar@ekosgreen.rs').length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('+38164112233')).toBeInTheDocument();
+    expect(screen.getByText('statusApproved')).toBeInTheDocument();
+    expect(screen.queryByText('statusPending')).not.toBeInTheDocument();
     expect(screen.getByText('btnEdit')).toBeInTheDocument();
     expect(screen.queryByLabelText(/colFullName/i)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/lblPassword/i)).not.toBeInTheDocument();
@@ -96,8 +99,33 @@ describe('UserModal', () => {
           name: 'Aleksandar Updated',
           email: 'aleksandar@ekosgreen.rs',
           role: 'User',
+          status: USER_STATUSES.APPROVED,
         })
       );
+      expect(onSaveUser.mock.calls[0][0]).not.toHaveProperty('isApproved');
+    });
+  });
+
+  it('submits lowercase blocked status when status is changed to blocked', async () => {
+    const onSaveUser = vi.fn().mockResolvedValue({ success: true });
+    renderModal({ editingUser: mockUser, initialMode: 'edit', onSaveUser });
+
+    const comboboxes = screen.getAllByRole('combobox');
+    // Order in edit form: Role, Gender, Status
+    fireEvent.mouseDown(comboboxes[2]);
+    const listbox = await screen.findByRole('listbox');
+    fireEvent.click(within(listbox).getByText('statusBlocked'));
+
+    fireEvent.click(screen.getByText('btnSave'));
+
+    await waitFor(() => {
+      expect(onSaveUser).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: 'u-1',
+          status: USER_STATUSES.BLOCKED,
+        })
+      );
+      expect(onSaveUser.mock.calls[0][0]).not.toHaveProperty('isApproved');
     });
   });
 

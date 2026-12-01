@@ -17,7 +17,20 @@ import { useAuth } from '../../context/AuthContext';
 import { useRoleLabels } from '../../hooks/useRoleLabels';
 import { ViewEditModalBase, type ModalMode } from '../common/modal/ViewEditModalBase';
 import { ViewEditField } from '../common/modal/ViewEditField';
+import { USER_STATUSES } from '../../constants';
 import type { User, Role } from '../../types';
+
+const USER_STATUS_VALUES = Object.values(USER_STATUSES) as string[];
+
+const normalizeUserStatus = (raw?: string | null, isApproved?: boolean): string => {
+  if (typeof raw === 'string') {
+    const normalized = raw.trim().toLowerCase();
+    if (USER_STATUS_VALUES.includes(normalized)) {
+      return normalized;
+    }
+  }
+  return isApproved ? USER_STATUSES.APPROVED : USER_STATUSES.PENDING;
+};
 
 export interface UserModalProps {
   open: boolean;
@@ -114,7 +127,7 @@ export const UserModal: React.FC<UserModalProps> = ({
   const [role, setRole] = useState('User');
   const [phone, setPhone] = useState('');
   const [gender, setGender] = useState('');
-  const [status, setStatus] = useState('APPROVED');
+  const [status, setStatus] = useState<string>(USER_STATUSES.APPROVED);
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -127,7 +140,7 @@ export const UserModal: React.FC<UserModalProps> = ({
         setRole(u.role || defaultAssignableRole);
         setPhone(u.phone || '');
         setGender(u.gender || '');
-        setStatus(u.status || (u.isApproved ? 'APPROVED' : 'PENDING'));
+        setStatus(normalizeUserStatus(u.status, u.isApproved));
         setPassword('');
         setShowPassword(false);
       } else {
@@ -136,7 +149,7 @@ export const UserModal: React.FC<UserModalProps> = ({
         setRole(defaultAssignableRole);
         setPhone('');
         setGender('');
-        setStatus('APPROVED');
+        setStatus(USER_STATUSES.APPROVED);
         setPassword('');
         setShowPassword(false);
       }
@@ -195,7 +208,6 @@ export const UserModal: React.FC<UserModalProps> = ({
         phone: phone.trim() || null,
         gender: gender || null,
         status,
-        isApproved: status === 'APPROVED',
         ...(password.trim() ? { password: password.trim() } : {}),
       });
 
@@ -210,6 +222,24 @@ export const UserModal: React.FC<UserModalProps> = ({
       setIsSaving(false);
     }
   };
+
+  const statusLabel =
+    status === USER_STATUSES.APPROVED
+      ? t('statusApproved')
+      : status === USER_STATUSES.BLOCKED
+      ? t('statusBlocked')
+      : status === USER_STATUSES.PENDING
+      ? t('statusPending')
+      : status;
+
+  const statusColor: 'success' | 'error' | 'warning' | 'default' =
+    status === USER_STATUSES.APPROVED
+      ? 'success'
+      : status === USER_STATUSES.BLOCKED
+      ? 'error'
+      : status === USER_STATUSES.PENDING
+      ? 'warning'
+      : 'default';
 
   const modalTitle = currentMode === 'create'
     ? t('modalNewUser')
@@ -327,12 +357,12 @@ export const UserModal: React.FC<UserModalProps> = ({
             <ViewEditField
               mode={currentMode}
               label={t('colApprovalStatus')}
-              value={status === 'APPROVED' ? t('statusApproved') : status === 'BLOCKED' ? t('statusBlocked') : t('statusPending')}
+              value={statusLabel}
               viewRender={() => (
                 <Chip
-                  label={status === 'APPROVED' ? t('statusApproved') : status === 'BLOCKED' ? t('statusBlocked') : t('statusPending')}
+                  label={statusLabel}
                   size="small"
-                  color={status === 'APPROVED' ? 'success' : status === 'BLOCKED' ? 'error' : 'warning'}
+                  color={statusColor}
                   variant="outlined"
                 />
               )}
@@ -344,8 +374,13 @@ export const UserModal: React.FC<UserModalProps> = ({
                   label={t('colApprovalStatus')}
                   onChange={(e) => setStatus(e.target.value as string)}
                 >
-                  <MenuItem value="APPROVED">{t('statusApproved')}</MenuItem>
-                  <MenuItem value="BLOCKED">{t('statusBlocked')}</MenuItem>
+                  <MenuItem value={USER_STATUSES.APPROVED}>{t('statusApproved')}</MenuItem>
+                  <MenuItem value={USER_STATUSES.BLOCKED}>{t('statusBlocked')}</MenuItem>
+                  {status !== USER_STATUSES.APPROVED && status !== USER_STATUSES.BLOCKED && (
+                    <MenuItem value={status}>
+                      {status === USER_STATUSES.PENDING ? t('statusPending') : status}
+                    </MenuItem>
+                  )}
                 </Select>
               </FormControl>
             </ViewEditField>
